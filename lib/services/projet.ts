@@ -1,5 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
+import { z } from "zod";
+import { creationProjetSchema } from "@/lib/validation/projets";
 
 /**
  * Liste les projets ouverts et non expirés, avec filtre optionnel par région.
@@ -50,6 +52,37 @@ export async function obtenirProjet(id: string) {
       citizen: { select: { name: true, region: true } },
       images: { orderBy: { position: "asc" }, select: { id: true, url: true, position: true } },
       _count: { select: { bids: true } },
+    },
+  });
+}
+
+type CreationProjet = z.infer<typeof creationProjetSchema>;
+
+export async function creerProjet(
+  citizenId: string,
+  donnees: CreationProjet
+) {
+  const citoyen = await prisma.user.findUnique({
+    where: { id: citizenId },
+    select: { role: true },
+  });
+
+  if (!citoyen || citoyen.role !== "CITIZEN") {
+    throw new Error("Seul un citoyen peut publier un projet.");
+  }
+
+  const expiration = new Date();
+  expiration.setDate(expiration.getDate() + 30);
+
+  return prisma.project.create({
+    data: {
+      citizenId,
+      title: donnees.title,
+      description: donnees.description,
+      region: donnees.region,
+      budgetCents: donnees.budgetCents,
+      status: "OPEN",
+      expiresAt: expiration,
     },
   });
 }
