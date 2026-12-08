@@ -9,6 +9,7 @@ export type EtatFormulaire = {
     description?: string[];
     region?: string[];
     budgetCents?: string[];
+    images?: string[];
   };
 };
 
@@ -51,6 +52,25 @@ export default function FormulaireProjet({ action }: Props) {
         />
         <p role="alert">{etat.erreurs?.budgetCents?.[0]}</p>
       </div>
+
+      <fieldset>
+        <legend>Photos facultatives</legend>
+
+        {[1, 2, 3].map((numero) => (
+          <div key={numero}>
+            <label htmlFor={`image-${numero}`}>Photo {numero}</label>
+
+            <input
+              id={`image-${numero}`}
+              name="images"
+              type="url"
+              placeholder="https://exemple.com/photo.jpg"
+            />
+          </div>
+        ))}
+
+        <p role="alert">{etat.erreurs?.images?.[0]}</p>
+      </fieldset>
 
       <p role="alert">{etat.message}</p>
 
