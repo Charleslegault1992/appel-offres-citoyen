@@ -1,0 +1,69 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { obtenirProjet } from "@/lib/services/projet";
+import { projetIdSchema } from "@/lib/validation/projets";
+
+const dollarsCanadiens = new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD" });
+
+const dateFr = new Intl.DateTimeFormat("fr-CA", { dateStyle: "long" });
+
+export default async function ProjetDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const resultat = projetIdSchema.safeParse(id);
+  if (!resultat.success) notFound();
+  const projet = await obtenirProjet(resultat.data);
+
+  if (!projet) notFound();
+
+  return (
+    <main>
+      <Link href="/projets" style={{ display: "inline-block", marginBottom: "1rem" }}>
+        ← Retour aux projets
+      </Link>
+
+      <h1>{projet.title}</h1>
+
+      <dl style={{ lineHeight: 1.8 }}>
+        <dt><strong>Région</strong></dt>
+        <dd>{projet.region}</dd>
+
+        <dt><strong>Budget maximal</strong></dt>
+        <dd>{dollarsCanadiens.format(projet.budgetCents / 100)}</dd>
+
+        <dt><strong>Publié par</strong></dt>
+        <dd>{projet.citizen.name} ({projet.citizen.region})</dd>
+
+        <dt><strong>Date limite</strong></dt>
+        <dd>{dateFr.format(projet.expiresAt)}</dd>
+
+        <dt><strong>Soumissions reçues</strong></dt>
+        <dd>{projet._count.bids}</dd>
+      </dl>
+
+      <h2>Description</h2>
+      <p>{projet.description}</p>
+
+      {projet.images.length > 0 && (
+        <>
+          <h2>Photos</h2>
+          <ul style={{ display: "flex", gap: "1rem", listStyle: "none", padding: 0 }}>
+            {projet.images.map((img) => (
+              <li key={img.id}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={img.url}
+                  alt={`Photo ${img.position + 1} du projet`}
+                  style={{ maxWidth: "300px", borderRadius: "0.5rem" }}
+                />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </main>
+  );
+}
