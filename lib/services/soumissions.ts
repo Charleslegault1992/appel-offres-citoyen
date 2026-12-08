@@ -28,6 +28,21 @@ function enDollars(cents: number) {
 }
 
 /**
+ * Vrai seulement pour un P2002 sur la contrainte unique (projectId, contractorId) de Bid.
+ * Selon la version de Prisma, `meta.target` est la liste des colonnes (["project_id", "contractor_id"])
+ * ou le nom de la contrainte ("bids_project_id_contractor_id_key") : on accepte les deux.
+ */
+function estDoubleDepot(erreur: unknown) {
+  if (!(erreur instanceof Prisma.PrismaClientKnownRequestError) || erreur.code !== "P2002") {
+    return false;
+  }
+  const target = erreur.meta?.target;
+  const cible = (Array.isArray(target) ? target.join(",") : String(target ?? "")).toLowerCase();
+  const nomme = (colonne: string) => cible.includes(colonne) || cible.includes(colonne.replace("_", ""));
+  return nomme("project_id") && nomme("contractor_id");
+}
+
+/**
  * US-07 : déposer une offre en consommant un crédit (RM-01, RM-02, RM-03, RM-10, RM-13).
  *
  * Tout se passe dans une seule transaction : le crédit passe à USED et l'offre est créée
@@ -129,9 +144,11 @@ export async function deposerSoumission(depot: DepotSoumission) {
       });
     });
   } catch (erreur) {
-    // P2002 : un autre dépôt du même entrepreneur sur le même projet a gagné la course.
-    // La transaction a été annulée, donc le crédit est redevenu AVAILABLE (CA-10).
-    if (erreur instanceof Prisma.PrismaClientKnownRequestError && erreur.code === "P2002") {
+    // P2002 sur (projectId, contractorId) : un autre dépôt du même entrepreneur sur le même
+    // projet a gagné la course. La transaction a été annulée, donc le crédit est redevenu
+    // AVAILABLE (CA-10). Un P2002 sur une autre contrainte (Bid.creditId) n'est pas un
+    // double dépôt : il est relancé tel quel.
+    if (estDoubleDepot(erreur)) {
       throw new SoumissionError("Vous avez déjà soumis une offre pour ce projet. Aucun crédit n'a été utilisé.");
     }
     throw erreur;
