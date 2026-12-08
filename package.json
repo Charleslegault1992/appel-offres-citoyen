@@ -14,9 +14,9 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
-    "essai:concurrence": "tsx --env-file=.env --conditions=react-server scripts/essai-concurrence.ts",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "essai:concurrence": "tsx --env-file=.env --conditions=react-server scripts/essai-concurrence.ts"
   },
   "dependencies": {
     "@prisma/client": "6.12.0",
