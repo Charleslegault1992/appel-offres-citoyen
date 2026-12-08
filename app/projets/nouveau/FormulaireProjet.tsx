@@ -1,4 +1,5 @@
 "use client";
+import styles from "./formulaire.module.css";
 
 import { useActionState } from "react";
 
@@ -21,7 +22,7 @@ export default function FormulaireProjet({ action }: Props) {
   const [etat, formAction, pending] = useActionState(action, {});
 
   return (
-    <form action={formAction} className="card">
+    <form action={formAction} className={`card ${styles.formulaire}`}>
       <div>
         <label htmlFor="title">Titre du projet</label>
         <input id="title" name="title" type="text" required />
