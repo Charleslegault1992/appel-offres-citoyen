@@ -11,3 +11,32 @@ main { width: min(70rem, calc(100% - 2rem)); margin: 0 auto; padding: 3rem 0; }
 a { color: #0759a5; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; padding: 0; list-style: none; }
 .card { padding: 1.25rem; border: 1px solid #d8dee9; border-radius: 0.75rem; background: #fff; }
+
+/* Tarifs */
+.tarif-description { color: #555; margin-bottom: 1rem; }
+.tarif-table { width: 100%; border-collapse: collapse; margin-bottom: 1rem; }
+.tarif-table td { padding: 0.35rem 0; }
+.tarif-montant { text-align: right; font-variant-numeric: tabular-nums; }
+.tarif-total { font-weight: 700; border-top: 2px solid #172033; }
+.tarif-cta {
+  display: inline-block; padding: 0.6rem 1.2rem; border-radius: 0.5rem;
+  background: #0759a5; color: #fff; text-decoration: none; font-weight: 600;
+}
+.tarif-cta:hover { background: #064a8a; }
+
+/* Panier */
+.panier-recap { max-width: 36rem; }
+.panier-table { width: 100%; border-collapse: collapse; margin-bottom: 1.25rem; }
+.panier-table th, .panier-table td { padding: 0.4rem 0.5rem; text-align: left; }
+.panier-table th { border-bottom: 1px solid #d8dee9; font-size: 0.85rem; color: #555; }
+.panier-taxes { margin: 0 0 1.25rem; }
+.panier-taxes div { display: flex; justify-content: space-between; padding: 0.25rem 0; }
+.panier-total { font-weight: 700; border-top: 2px solid #172033; padding-top: 0.4rem; }
+.panier-actions { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.panier-retour { font-size: 0.9rem; }
+.panier-payer {
+  padding: 0.6rem 1.5rem; border: none; border-radius: 0.5rem;
+  background: #0759a5; color: #fff; font-weight: 600; font-size: 1rem; cursor: pointer;
+}
+.panier-payer:hover { background: #064a8a; }
+.panier-payer:disabled { background: #9bb8d4; cursor: not-allowed; }
