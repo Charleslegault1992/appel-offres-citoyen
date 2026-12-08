@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { ClerkProvider, SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
+import { ClerkProvider, Show, SignInButton, UserButton } from "@clerk/nextjs";
 import { frFR } from "@clerk/localizations";
 import "./globals.css";
 
@@ -23,15 +23,15 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
                 <li><a href="/tarifs">Tarifs</a></li>
               </ul>
               <div className="nav-auth">
-                <SignedOut>
+                <Show when="signed-out">
                   <SignInButton mode="modal">
                     <button className="nav-login-btn">Connexion</button>
                   </SignInButton>
-                </SignedOut>
-                <SignedIn>
+                </Show>
+                <Show when="signed-in">
                   <a href="/compte" className="nav-compte">Mon compte</a>
                   <UserButton />
-                </SignedIn>
+                </Show>
               </div>
             </nav>
           </header>
