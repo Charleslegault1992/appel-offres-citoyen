@@ -7,8 +7,19 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; }
-main { width: min(70rem, calc(100% - 2rem)); margin: 0 auto; padding: 3rem 0; }
+main { width: min(70rem, calc(100% - 2rem)); margin: 0 auto; padding: 2rem 0 3rem; }
 a { color: #0759a5; }
+
+/* Navigation */
+.site-header { background: #172033; color: #fff; }
+.site-nav {
+  display: flex; align-items: center; justify-content: space-between;
+  width: min(70rem, calc(100% - 2rem)); margin: 0 auto; padding: 0.75rem 0;
+}
+.site-logo { color: #fff; text-decoration: none; font-weight: 700; font-size: 1.1rem; }
+.nav-links { display: flex; gap: 1.5rem; list-style: none; margin: 0; padding: 0; }
+.nav-links a { color: #c8d6e5; text-decoration: none; font-size: 0.95rem; }
+.nav-links a:hover { color: #fff; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; padding: 0; list-style: none; }
 .card { padding: 1.25rem; border: 1px solid #d8dee9; border-radius: 0.75rem; background: #fff; }
 
