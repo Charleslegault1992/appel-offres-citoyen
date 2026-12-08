@@ -29,3 +29,15 @@ export const creationProjetSchema = z.strictObject({
     .max(3, "Un maximum de 3 photos est autorisé.")
     .default([]),
 });
+
+export function validerFormulaireProjet(formData: FormData) {
+  const donnees: unknown = {
+    title: formData.get("title"),
+    description: formData.get("description"),
+    region: formData.get("region"),
+    budgetCents: formData.get("budgetCents"),
+    images: formData.getAll("images").filter((image) => image !== ""),
+  };
+
+  return creationProjetSchema.safeParse(donnees);
+}
