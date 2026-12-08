@@ -58,6 +58,36 @@ npm run lint
 npm run build
 ```
 
+## Essai de concurrence (L2-A4)
+
+Le dépôt d'une offre (`lib/services/soumissions.ts`) consomme un crédit et crée l'offre dans une seule transaction Prisma. Le script ci-dessous lance 20 dépôts simultanés pour le même entrepreneur, puis vérifie en base qu'aucun crédit n'a payé deux offres (RM-03, ENF-07).
+
+```powershell
+npm run essai:concurrence
+```
+
+Le script écrit dans la base configurée par `.env`. Il crée des données fictives dont les identifiants commencent par `essai-`, puis les supprime à la fin.
+
+Sortie obtenue :
+
+```text
+=== Scénario 1 : 3 crédits, 20 projets différents ===
+20 dépôts simultanés, 3 crédits disponibles au départ.
+Dépôts réussis : 3 (en 1047 ms)
+Refusés (17) : Vous n'avez aucun crédit disponible. Achetez un crédit ou abonnez-vous à Pro.
+En base : 3 offres, 3 crédits USED, 0 crédit AVAILABLE
+OK : aucune survente (attendu 3 offres, chaque offre a consommé un crédit distinct).
+
+=== Scénario 2 : 5 crédits, 20 dépôts sur le même projet ===
+20 dépôts simultanés, 5 crédits disponibles au départ.
+Dépôts réussis : 1 (en 979 ms)
+Refusés (19) : Vous avez déjà soumis une offre pour ce projet. Aucun crédit n'a été utilisé.
+En base : 1 offre, 1 crédit USED, 4 crédits AVAILABLE
+OK : aucune survente (attendu 1 offre, chaque offre a consommé un crédit distinct).
+```
+
+Le crédit est pris par une mise à jour conditionnelle (`updateMany` avec `status: AVAILABLE` dans le `where`, puis vérification de `count === 1`). Quand deux dépôts visent le même crédit, PostgreSQL verrouille la ligne : le second attend, réévalue la condition, ne trouve plus le crédit disponible et passe au suivant. Dans le scénario 2, la contrainte unique `(projectId, contractorId)` refuse les offres en double : la transaction est annulée (`ROLLBACK`) et le crédit redevient disponible.
+
 ## Architecture
 
 ```text
