@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { listerProjetsOuverts } from "@/lib/services/projet";
+import { filtresProjetsSchema } from "@/lib/validation/projets";
 
 export const dynamic = "force-dynamic";
 
@@ -13,10 +14,15 @@ const REGIONS = ["Laval", "Montréal", "Québec", "Sherbrooke", "Gatineau"];
 export default async function ProjetsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ region?: string }>;
+  searchParams: Promise<{ region?: string | string[] }>;
 }) {
-  const { region } = await searchParams;
-  const projets = await listerProjetsOuverts(region ? { region } : undefined);
+  const params = await searchParams;
+  const resultat = filtresProjetsSchema.safeParse({ region: params.region });
+  if (!resultat.success) {
+    return <main><h1>Projets ouverts</h1><p>Filtre de région invalide.</p><Link href="/projets">Afficher tous les projets</Link></main>;
+  }
+  const { region } = resultat.data;
+  const projets = await listerProjetsOuverts(resultat.data);
 
   return (
     <main>

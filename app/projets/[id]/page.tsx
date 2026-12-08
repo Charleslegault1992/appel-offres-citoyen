@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { obtenirProjet } from "@/lib/services/projet";
+import { projetIdSchema } from "@/lib/validation/projets";
 
 const dollarsCanadiens = new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD" });
 
@@ -12,7 +13,9 @@ export default async function ProjetDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const projet = await obtenirProjet(id);
+  const resultat = projetIdSchema.safeParse(id);
+  if (!resultat.success) notFound();
+  const projet = await obtenirProjet(resultat.data);
 
   if (!projet) notFound();
 

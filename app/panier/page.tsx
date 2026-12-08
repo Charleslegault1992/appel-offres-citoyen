@@ -1,13 +1,14 @@
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/prisma";
-import { calculerTaxes } from "@/lib/services/taxes";
+import Link from "next/link";
+import { obtenirRecapitulatif } from "@/lib/services/tarifs";
+import { recapitulatifSchema } from "@/lib/validation/recapitulatif";
 
 export const dynamic = "force-dynamic";
 
 const cad = new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD" });
 
 interface PanierPageProps {
-  searchParams: Promise<{ produit?: string; quantite?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 /**
@@ -16,37 +17,14 @@ interface PanierPageProps {
  * Le bouton « Payer » sera relié à Stripe en L3-B1.
  */
 export default async function PanierPage({ searchParams }: PanierPageProps) {
-  const params = await searchParams;
-  const codeProduit = params.produit;
-  const quantite = Math.max(1, parseInt(params.quantite ?? "1", 10) || 1);
-
-  if (!codeProduit) {
-    notFound();
+  const resultat = recapitulatifSchema.safeParse(await searchParams);
+  if (!resultat.success) {
+    return <main><h1>Panier</h1><p>Choix de produit ou quantité invalide.</p><Link href="/tarifs">Retour aux tarifs</Link></main>;
   }
 
-  const produit = await prisma.product.findUnique({
-    where: { code: codeProduit },
-    select: {
-      id: true,
-      code: true,
-      name: true,
-      type: true,
-      prices: {
-        where: { active: true },
-        orderBy: { amountCents: "asc" },
-        take: 1,
-        select: { id: true, amountCents: true, currency: true, interval: true },
-      },
-    },
-  });
-
-  if (!produit || produit.prices.length === 0) {
-    notFound();
-  }
-
-  const prix = produit.prices[0];
-  const ligneCents = prix.amountCents * quantite;
-  const taxes = calculerTaxes(ligneCents);
+  const recapitulatif = await obtenirRecapitulatif(resultat.data.produit, resultat.data.quantite);
+  if (!recapitulatif) notFound();
+  const { produit, prix, quantite, taxes } = recapitulatif;
 
   return (
     <main>
@@ -98,7 +76,7 @@ export default async function PanierPage({ searchParams }: PanierPageProps) {
         </dl>
 
         <div className="panier-actions">
-          <a href="/tarifs" className="panier-retour">← Retour aux tarifs</a>
+          <Link href="/tarifs" className="panier-retour">← Retour aux tarifs</Link>
           {/* Le bouton Payer redirigera vers Stripe Checkout en L3-B1 */}
           <button className="panier-payer" disabled>
             Payer {cad.format(taxes.totalCents / 100)}

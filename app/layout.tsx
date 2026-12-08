@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
@@ -13,11 +14,11 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
       <body>
         <header className="site-header">
           <nav className="site-nav">
-            <a href="/" className="site-logo">Appel d&apos;offres citoyen</a>
+            <Link href="/" className="site-logo">Appel d&apos;offres citoyen</Link>
             <ul className="nav-links">
-              <li><a href="/projets">Projets</a></li>
-              <li><a href="/catalogue">Catalogue</a></li>
-              <li><a href="/tarifs">Tarifs</a></li>
+              <li><Link href="/projets">Projets</Link></li>
+              <li><Link href="/catalogue">Catalogue</Link></li>
+              <li><Link href="/tarifs">Tarifs</Link></li>
             </ul>
           </nav>
         </header>

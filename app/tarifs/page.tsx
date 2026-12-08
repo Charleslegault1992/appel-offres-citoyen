@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { listerTarifsAvecTaxes } from "@/lib/services/tarifs";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +20,7 @@ export default async function TarifsPage() {
         un crédit à l&apos;unité ou l&apos;abonnement Pro.
       </p>
 
+      {tarifs.length === 0 && <p>Aucun tarif disponible pour le moment.</p>}
       <ul className="cards">
         {tarifs.map((t) => (
           <li className="card" key={t.id}>
@@ -53,9 +55,9 @@ export default async function TarifsPage() {
               </tbody>
             </table>
 
-            <a href={`/panier?produit=${t.code}`} className="tarif-cta">
+            <Link href={`/panier?produit=${encodeURIComponent(t.code)}`} className="tarif-cta">
               {t.code === "BID_CREDIT" ? "Acheter un crédit" : "S’abonner à Pro"}
-            </a>
+            </Link>
           </li>
         ))}
       </ul>
