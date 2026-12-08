@@ -63,10 +63,10 @@ npm run build
 Le dépôt d'une offre (`lib/services/soumissions.ts`) consomme un crédit et crée l'offre dans une seule transaction Prisma. Le script ci-dessous lance 20 dépôts simultanés pour le même entrepreneur, puis vérifie en base qu'aucun crédit n'a payé deux offres (RM-03, ENF-07).
 
 ```powershell
-npm run essai:concurrence
+$env:ESSAI_CONFIRME=1; npm run essai:concurrence
 ```
 
-Le script écrit dans la base configurée par `.env`. Il crée des données fictives dont les identifiants commencent par `essai-`, puis les supprime à la fin.
+Le script écrit dans la base configurée par `.env`, qui est la base Neon partagée de l'équipe. Sans `ESSAI_CONFIRME=1`, il s'arrête sans rien modifier. Il crée des données fictives dont les identifiants commencent par `essai-`, puis les supprime à la fin. Si le script plante et que ce nettoyage échoue aussi, des données `essai-*` peuvent rester en base : elles sont supprimées au début de l'exécution suivante, avant la création des nouvelles données.
 
 Sortie obtenue :
 
