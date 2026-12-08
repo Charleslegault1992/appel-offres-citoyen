@@ -50,7 +50,10 @@ export async function obtenirProjet(id: string) {
       expiresAt: true,
       createdAt: true,
       citizen: { select: { name: true, region: true } },
-      images: { orderBy: { position: "asc" }, select: { id: true, url: true, position: true } },
+      images: {
+        orderBy: { position: "asc" },
+        select: { id: true, url: true, position: true },
+      },
       _count: { select: { bids: true } },
     },
   });
@@ -58,10 +61,7 @@ export async function obtenirProjet(id: string) {
 
 type CreationProjet = z.infer<typeof creationProjetSchema>;
 
-export async function creerProjet(
-  citizenId: string,
-  donnees: CreationProjet
-) {
+export async function creerProjet(citizenId: string, donnees: CreationProjet) {
   const citoyen = await prisma.user.findUnique({
     where: { id: citizenId },
     select: { role: true },
@@ -83,6 +83,12 @@ export async function creerProjet(
       budgetCents: donnees.budgetCents,
       status: "OPEN",
       expiresAt: expiration,
+      images: {
+        create: donnees.images.map((url, index) => ({
+          url,
+          position: index,
+        })),
+      },
     },
   });
 }
