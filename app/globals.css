@@ -11,3 +11,25 @@ main { width: min(70rem, calc(100% - 2rem)); margin: 0 auto; padding: 3rem 0; }
 a { color: #0759a5; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; padding: 0; list-style: none; }
 .card { padding: 1.25rem; border: 1px solid #d8dee9; border-radius: 0.75rem; background: #fff; }
+
+/* Navigation */
+.site-header { background: #172033; color: #fff; }
+.site-nav {
+  display: flex; align-items: center; justify-content: space-between;
+  width: min(70rem, calc(100% - 2rem)); margin: 0 auto; padding: 0.75rem 0;
+}
+.site-logo { color: #fff; text-decoration: none; font-weight: 700; font-size: 1.1rem; }
+.nav-links { display: flex; gap: 1.5rem; list-style: none; margin: 0; padding: 0; }
+.nav-links a { color: #c8d6e5; text-decoration: none; font-size: 0.95rem; }
+.nav-links a:hover { color: #fff; }
+.nav-auth { display: flex; align-items: center; gap: 1rem; }
+.nav-login-btn {
+  padding: 0.4rem 1rem; border: 1px solid #c8d6e5; border-radius: 0.4rem;
+  background: transparent; color: #fff; font-size: 0.9rem; cursor: pointer;
+}
+.nav-login-btn:hover { background: rgba(255, 255, 255, 0.1); }
+.nav-compte { color: #c8d6e5; text-decoration: none; font-size: 0.9rem; }
+.nav-compte:hover { color: #fff; }
+
+/* Auth pages */
+.auth-page { display: flex; justify-content: center; padding-top: 3rem; }

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { ClerkProvider, SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
+import { frFR } from "@clerk/localizations";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -8,5 +10,34 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
-  return <html lang="fr-CA"><body>{children}</body></html>;
+  return (
+    <ClerkProvider localization={frFR}>
+      <html lang="fr-CA">
+        <body>
+          <header className="site-header">
+            <nav className="site-nav">
+              <a href="/" className="site-logo">Appel d&apos;offres citoyen</a>
+              <ul className="nav-links">
+                <li><a href="/projets">Projets</a></li>
+                <li><a href="/catalogue">Catalogue</a></li>
+                <li><a href="/tarifs">Tarifs</a></li>
+              </ul>
+              <div className="nav-auth">
+                <SignedOut>
+                  <SignInButton mode="modal">
+                    <button className="nav-login-btn">Connexion</button>
+                  </SignInButton>
+                </SignedOut>
+                <SignedIn>
+                  <a href="/compte" className="nav-compte">Mon compte</a>
+                  <UserButton />
+                </SignedIn>
+              </div>
+            </nav>
+          </header>
+          {children}
+        </body>
+      </html>
+    </ClerkProvider>
+  );
 }
