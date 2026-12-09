@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { filtresProjetsSchema, projetIdSchema, creationProjetSchema } from "./projets";
+import {
+  filtresProjetsSchema,
+  projetIdSchema,
+  creationProjetSchema,
+} from "./projets";
 
 describe("US-04 : validation des URL de projets", () => {
   it("accepte un filtre valide ou absent", () => {
     expect(filtresProjetsSchema.safeParse({}).success).toBe(true);
-    expect(filtresProjetsSchema.parse({ region: " Laval " }).region).toBe("Laval");
+    expect(filtresProjetsSchema.parse({ region: " Laval " }).region).toBe(
+      "Laval",
+    );
   });
 
   it("refuse les filtres répétés, vides ou trop longs", () => {
@@ -25,7 +31,7 @@ describe("US-02 : validation de la création d'un projet", () => {
     title: "Rénover une cuisine",
     description: "Changer les armoires",
     region: "Québec",
-    budgetCents: "25000",
+    budget: "25000",
   };
 
   it("accepte un projet valide", () => {
@@ -35,23 +41,29 @@ describe("US-02 : validation de la création d'un projet", () => {
   });
 
   it("refuse un budget invalide", () => {
-    expect(creationProjetSchema.safeParse({
-      ...projet,
-      budgetCents: "-50",
-    }).success).toBe(false);
+    expect(
+      creationProjetSchema.safeParse({
+        ...projet,
+        budget: "-50",
+      }).success,
+    ).toBe(false);
   });
 
   it("refuse un titre vide", () => {
-    expect(creationProjetSchema.safeParse({
-      ...projet,
-      title: "",
-    }).success).toBe(false);
+    expect(
+      creationProjetSchema.safeParse({
+        ...projet,
+        title: "",
+      }).success,
+    ).toBe(false);
   });
 
   it("refuse une identité citoyenne imposée", () => {
-    expect(creationProjetSchema.safeParse({
-      ...projet,
-      citizenId: "autre-utilisateur",
-    }).success).toBe(false);
+    expect(
+      creationProjetSchema.safeParse({
+        ...projet,
+        citizenId: "autre-utilisateur",
+      }).success,
+    ).toBe(false);
   });
 });

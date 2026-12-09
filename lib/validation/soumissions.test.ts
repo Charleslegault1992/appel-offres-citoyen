@@ -4,7 +4,7 @@ import { soumissionSchema } from "./soumissions";
 describe("US-07 : validation des soumissions", () => {
   const soumission = {
     projectId: "projet123",
-    amountCents: "17500",
+    montant: "17500",
     availability: "Disponible en janvier",
   };
 
@@ -17,7 +17,7 @@ describe("US-07 : validation des soumissions", () => {
   it("refuse un montant invalide", () => {
     expect(soumissionSchema.safeParse({
       ...soumission,
-      amountCents: "-100",
+      montant: "-100",
     }).success).toBe(false);
   });
 
