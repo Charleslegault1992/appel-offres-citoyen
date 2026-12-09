@@ -63,3 +63,25 @@ a { color: #0759a5; }
 
 /* Auth pages */
 .auth-page { display: flex; justify-content: center; padding-top: 3rem; }
+
+/* Choix de rôle post-inscription */
+.choix-role-card {
+  text-align: center; max-width: 32rem; width: 100%;
+  padding: 2.5rem 2rem; background: #fff; border-radius: 1rem;
+  border: 1px solid #d8dee9; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+.choix-role-card h1 { font-size: 1.4rem; margin: 0 0 0.5rem; }
+.choix-role-card > p { color: #555; margin: 0 0 1.5rem; }
+.choix-role-options { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+.choix-role-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 0.4rem;
+  padding: 1.5rem 1.25rem; border: 2px solid #d8dee9; border-radius: 0.75rem;
+  background: #fff; cursor: pointer; flex: 1; min-width: 12rem; transition: border-color 0.15s;
+}
+.choix-role-btn:hover { border-color: #0759a5; }
+.choix-role-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.choix-role-icon { font-size: 2rem; }
+.choix-role-btn strong { font-size: 1.05rem; }
+.choix-role-btn span:last-child { font-size: 0.85rem; color: #555; }
+.choix-role-erreur { color: #c0392b; font-size: 0.9rem; margin: 0 0 1rem; }
+.choix-role-loading { color: #555; font-size: 0.9rem; margin-top: 1rem; }
