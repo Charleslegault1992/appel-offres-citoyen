@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { estProprietaireDuProjet } from "@/lib/services/attribution";
+import { obtenirUtilisateurCourant } from "@/lib/services/auth";
 import { obtenirProjet } from "@/lib/services/projet";
 import { projetIdSchema } from "@/lib/validation/projets";
 
@@ -19,6 +21,13 @@ export default async function ProjetDetailPage({
 
   if (!projet) notFound();
 
+  // Le lien vers les offres n'apparaît que pour le citoyen qui a publié le projet (RM-09).
+  // La page /mes-projets/[id] revérifie la propriété côté serveur (ENF-06).
+  const utilisateur = await obtenirUtilisateurCourant();
+  const proprietaire =
+    utilisateur?.role === "CITIZEN" &&
+    (await estProprietaireDuProjet({ citizenId: utilisateur.id, projectId: projet.id }));
+
   return (
     <main>
       <Link href="/projets" style={{ display: "inline-block", marginBottom: "1rem" }}>
@@ -26,6 +35,12 @@ export default async function ProjetDetailPage({
       </Link>
 
       <h1>{projet.title}</h1>
+
+      {proprietaire && (
+        <p>
+          <Link href={`/mes-projets/${projet.id}`}>Voir les offres reçues et attribuer le projet →</Link>
+        </p>
+      )}
 
       <dl style={{ lineHeight: 1.8 }}>
         <dt><strong>Région</strong></dt>

@@ -20,6 +20,15 @@ export type AttributionProjet = {
   bidId: string;
 };
 
+/** RM-09 : vrai seulement si ce citoyen a publié ce projet. Sert à afficher le lien vers ses offres. */
+export async function estProprietaireDuProjet({ citizenId, projectId }: { citizenId: string; projectId: string }) {
+  const projet = await prisma.project.findFirst({
+    where: { id: projectId, citizenId },
+    select: { id: true },
+  });
+  return projet !== null;
+}
+
 /**
  * US-08 : le citoyen propriétaire compare les offres reçues, de la moins chère à la plus chère.
  *

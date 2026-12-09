@@ -16,7 +16,8 @@
     "db:seed": "prisma db seed",
     "test": "vitest run",
     "test:watch": "vitest",
-    "essai:concurrence": "tsx --env-file=.env --conditions=react-server scripts/essai-concurrence.ts"
+    "essai:concurrence": "tsx --env-file=.env --conditions=react-server scripts/essai-concurrence.ts",
+    "essai:attribution": "tsx --env-file=.env --conditions=react-server scripts/preparer-essai-attribution.ts"
   },
   "dependencies": {
     "@clerk/localizations": "^4.29.2",
