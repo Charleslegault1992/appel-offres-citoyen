@@ -1,14 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { currentUser, clerkClient } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
-import type { UserRole } from "@prisma/client";
-
-const ROLES_VALIDES: UserRole[] = ["CITIZEN", "CONTRACTOR"];
+import { choixRoleSchema } from "@/lib/validation/choix-role";
 
 /**
  * POST /api/auth/choix-role
  * Reçoit le rôle choisi par le nouvel utilisateur,
  * le stocke dans publicMetadata Clerk et crée le User Prisma.
+ * Le body est validé avec Zod (safeParse) conformément à L2-A3.
  */
 export async function POST(req: NextRequest) {
   const clerkUser = await currentUser();
@@ -17,14 +16,16 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await req.json();
-  const role = body.role as UserRole;
+  const result = choixRoleSchema.safeParse(body);
 
-  if (!ROLES_VALIDES.includes(role)) {
+  if (!result.success) {
     return NextResponse.json(
-      { error: "Rôle invalide. Choisissez CITIZEN ou CONTRACTOR." },
+      { error: result.error.issues[0]?.message ?? "Données invalides." },
       { status: 400 },
     );
   }
+
+  const { role } = result.data;
 
   // Vérifier si l'utilisateur Prisma existe déjà
   const existant = await prisma.user.findUnique({
