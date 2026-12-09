@@ -1,7 +1,8 @@
 /**
  * L2-A4 : essai de concurrence pour deposerSoumission (RM-03, ENF-07).
  *
- * Lancer avec : npm run essai:concurrence
+ * Lancer avec (PowerShell) : $env:ESSAI_CONFIRME=1; npm run essai:concurrence
+ * Sans ESSAI_CONFIRME=1, le script s'arrête sans toucher à la base partagée.
  * (tsx --conditions=react-server, parce que lib/services importe "server-only").
  *
  * Crée des données fictives dont les id commencent par « essai- », lance 20 dépôts
@@ -175,12 +176,22 @@ async function main() {
   if (!ok1 || !ok2) process.exitCode = 1;
 }
 
-main()
-  .catch((erreur) => {
-    console.error(erreur);
-    process.exitCode = 1;
-  })
-  .finally(async () => {
-    await nettoyer();
-    await prisma.$disconnect();
-  });
+// Garde : le script écrit et supprime des données dans la base configurée par .env, qui est
+// la base Neon partagée de l'équipe. Il ne fait rien sans confirmation explicite.
+if (process.env.ESSAI_CONFIRME !== "1") {
+  console.error(
+    "Essai annulé : ce script écrit et supprime des données « essai-* » dans la base partagée.\n" +
+      "Pour confirmer, lance (PowerShell) : $env:ESSAI_CONFIRME=1; npm run essai:concurrence",
+  );
+  process.exitCode = 1;
+} else {
+  main()
+    .catch((erreur) => {
+      console.error(erreur);
+      process.exitCode = 1;
+    })
+    .finally(async () => {
+      await nettoyer();
+      await prisma.$disconnect();
+    });
+}
