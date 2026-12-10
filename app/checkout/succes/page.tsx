@@ -1,9 +1,14 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { z } from "zod";
 import { obtenirCommandeParSession } from "@/lib/services/checkout";
+import { obtenirUtilisateurCourant } from "@/lib/services/auth";
 
 export const dynamic = "force-dynamic";
 
 const cad = new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD" });
+
+const sessionIdSchema = z.string().startsWith("cs_").min(10);
 
 interface SuccesPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -15,20 +20,23 @@ interface SuccesPageProps {
  * La commande reste PENDING jusqu'à la confirmation par webhook.
  */
 export default async function SuccesPage({ searchParams }: SuccesPageProps) {
-  const params = await searchParams;
-  const sessionId = typeof params.session_id === "string" ? params.session_id : null;
+  const utilisateur = await obtenirUtilisateurCourant();
+  if (!utilisateur) redirect("/sign-in");
 
-  if (!sessionId) {
+  const params = await searchParams;
+  const parsed = sessionIdSchema.safeParse(params.session_id);
+
+  if (!parsed.success) {
     return (
       <main>
         <h1>Session invalide</h1>
-        <p>Aucun identifiant de session fourni.</p>
+        <p>Aucun identifiant de session valide fourni.</p>
         <Link href="/tarifs">Retour aux tarifs</Link>
       </main>
     );
   }
 
-  const commande = await obtenirCommandeParSession(sessionId);
+  const commande = await obtenirCommandeParSession(parsed.data, utilisateur.id);
 
   if (!commande) {
     return (

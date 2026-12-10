@@ -7,18 +7,26 @@ import type { Order, OrderItem } from "@prisma/client";
 /**
  * Récupère la commande liée à une session Stripe Checkout.
  * RM-05 : ne modifie jamais le statut — lecture seule.
+ * Vérifie que la commande appartient bien à l'utilisateur connecté.
  */
 export async function obtenirCommandeParSession(
-  sessionId: string
+  sessionId: string,
+  contractorId: string
 ): Promise<(Order & { items: OrderItem[] }) | null> {
   if (!sessionId.startsWith("cs_")) return null;
 
-  const session = await stripe.checkout.sessions.retrieve(sessionId);
+  let session;
+  try {
+    session = await stripe.checkout.sessions.retrieve(sessionId);
+  } catch {
+    return null;
+  }
+
   const orderId = session.metadata?.orderId;
   if (!orderId) return null;
 
-  return prisma.order.findUnique({
-    where: { id: orderId },
+  return prisma.order.findFirst({
+    where: { id: orderId, contractorId },
     include: { items: true },
   });
 }
