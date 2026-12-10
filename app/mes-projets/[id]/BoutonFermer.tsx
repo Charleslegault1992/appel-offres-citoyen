@@ -24,11 +24,17 @@ export function BoutonFermer({ projectId }: { projectId: string }) {
       <button
         type="submit"
         disabled={enCours}
+        className="tarif-cta"
         style={{
           backgroundColor: "#b91c1c",
           color: "white",
+          border: "none",
+          cursor: "pointer",
+          marginTop: "1rem",
         }}
-      ></button>
+      >
+        {enCours ? "Fermeture en cours..." : "Fermer mon projet"}
+      </button>
 
       {etat?.erreur && (
         <p role="alert" style={{ color: "#b91c1c" }}>
