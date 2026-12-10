@@ -159,20 +159,22 @@ stripe listen --events checkout.session.completed,checkout.session.expired,check
 ### Scénario 3 — Abandon
 
 1. Aller sur `/tarifs` → cliquer « Acheter un crédit ».
-2. Sur la page Stripe Checkout, cliquer la flèche « ← » ou fermer l'onglet sans payer.
+2. Sur la page Stripe Checkout, cliquer la flèche « ← » pour revenir au site.
 3. **Résultat attendu :**
    - L'utilisateur est redirigé vers `/checkout/annulation`.
    - La commande reste `PENDING` tant que la session Stripe n'a pas expiré.
    - Aucun crédit n'est créé.
+   - Note : fermer l'onglet directement ne déclenche pas de redirection.
 
 ### Scénario 4 — Expiration de la session
 
 1. Créer un achat (scénario 1 ou 3), puis ne pas compléter le paiement.
-2. Attendre 31 minutes (délai configuré dans `checkout.ts`) ou lancer `npm run stripe:expirer`.
+2. Attendre 31 minutes (délai configuré dans `checkout.ts`) pour que la session expire.
 3. **Résultat attendu :**
    - Stripe envoie `checkout.session.expired` → le terminal affiche `[200]`.
    - La commande passe de `PENDING` à `CANCELED`.
    - Aucun crédit n'est créé (CA-07).
+   - Le script `npm run stripe:expirer` traite uniquement les commandes dont la session est déjà expirée côté Stripe.
 
 ### Captures de preuve
 
