@@ -121,6 +121,69 @@ Le script vérifie chaque commande auprès de l'API Stripe avant d'agir :
 - **Erreur API Stripe** : laissée PENDING par prudence.
 - **Session expirée** : passée à CANCELED.
 
+## Scénarios de test Stripe (L3-B7)
+
+Tous les tests se font en **mode test** de Stripe. Aucune carte réelle n'est utilisée.
+
+### Prérequis
+
+1. Lancer l'application (`npm run dev`).
+2. Dans un autre terminal, démarrer la Stripe CLI :
+
+```powershell
+stripe login
+stripe listen --events checkout.session.completed,checkout.session.expired,checkout.session.async_payment_succeeded,invoice.paid,invoice.payment_failed,customer.subscription.updated,customer.subscription.deleted,charge.refunded --forward-to localhost:3000/api/webhooks/stripe
+```
+
+3. Copier le secret `whsec_...` affiché par `stripe listen` dans `STRIPE_WEBHOOK_SECRET` du fichier `.env`, puis redémarrer `npm run dev`.
+4. Se connecter en tant qu'entrepreneur avec un profil RBQ vérifié.
+
+### Scénario 1 — Paiement réussi (carte 4242)
+
+1. Aller sur `/tarifs` → cliquer « Acheter un crédit ».
+2. Sur la page Stripe Checkout, entrer la carte de test : `4242 4242 4242 4242`, date future, CVC quelconque.
+3. **Résultat attendu :**
+   - Le terminal `stripe listen` affiche `checkout.session.completed` avec `[200]`.
+   - La commande passe de `PENDING` à `PAID` dans `/admin/commandes`.
+   - Un crédit `AVAILABLE` est créé pour l'entrepreneur.
+
+### Scénario 2 — Carte refusée (carte 9995)
+
+1. Aller sur `/tarifs` → cliquer « Acheter un crédit ».
+2. Sur la page Stripe Checkout, entrer la carte de test : `4000 0000 0000 9995`, date future, CVC quelconque.
+3. **Résultat attendu :**
+   - Stripe affiche « Votre carte a des fonds insuffisants. »
+   - La commande reste `PENDING` — aucun webhook `checkout.session.completed` n'est envoyé.
+   - Aucun crédit n'est créé (RM-05, CA-07).
+
+### Scénario 3 — Abandon
+
+1. Aller sur `/tarifs` → cliquer « Acheter un crédit ».
+2. Sur la page Stripe Checkout, cliquer la flèche « ← » ou fermer l'onglet sans payer.
+3. **Résultat attendu :**
+   - L'utilisateur est redirigé vers `/checkout/annulation`.
+   - La commande reste `PENDING` tant que la session Stripe n'a pas expiré.
+   - Aucun crédit n'est créé.
+
+### Scénario 4 — Expiration de la session
+
+1. Créer un achat (scénario 1 ou 3), puis ne pas compléter le paiement.
+2. Attendre 31 minutes (délai configuré dans `checkout.ts`) ou lancer `npm run stripe:expirer`.
+3. **Résultat attendu :**
+   - Stripe envoie `checkout.session.expired` → le terminal affiche `[200]`.
+   - La commande passe de `PENDING` à `CANCELED`.
+   - Aucun crédit n'est créé (CA-07).
+
+### Captures de preuve
+
+Les captures suivantes démontrent le bon fonctionnement du paiement en mode test :
+
+| Capture | Description | Fichier |
+| --- | --- | --- |
+| 1 | Dashboard Stripe montrant la session avec l'`orderId` en metadata | [docs/captures/stripe-dashboard-orderid.png](docs/captures/stripe-dashboard-orderid.png) |
+| 2 | Terminal `stripe listen` affichant la réponse `[200]` du webhook | [docs/captures/terminal-webhook-200.png](docs/captures/terminal-webhook-200.png) |
+| 3 | Table `Order` (Prisma Studio) montrant la commande `PAID` | [docs/captures/commande-paid.png](docs/captures/commande-paid.png) |
+
 ## Essais de concurrence (L2-A4 et L2-A15)
 
 Le projet compte deux transactions Prisma protégées contre la concurrence :
