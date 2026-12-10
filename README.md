@@ -58,35 +58,54 @@ npm run lint
 npm run build
 ```
 
-## Essai de concurrence (L2-A4)
+## Essais de concurrence (L2-A4 et L2-A15)
 
-Le dépôt d'une offre (`lib/services/soumissions.ts`) consomme un crédit et crée l'offre dans une seule transaction Prisma. Le script ci-dessous lance 20 dépôts simultanés pour le même entrepreneur, puis vérifie en base qu'aucun crédit n'a payé deux offres (RM-03, ENF-07).
+Le projet compte deux transactions Prisma protégées contre la concurrence :
+
+- le dépôt d'une offre (`lib/services/soumissions.ts`), qui consomme un crédit et crée l'offre dans une seule transaction (RM-03, ENF-07) ;
+- l'attribution d'un projet (`lib/services/attribution.ts`), qui passe le projet à `AWARDED`, l'offre choisie à `ACCEPTED` et les autres offres à `REJECTED` dans une seule transaction (RM-02, RM-09, CA-11).
+
+Le script ci-dessous lance 20 opérations simultanées par scénario, puis vérifie le résultat en base.
 
 ```powershell
-npm run essai:concurrence
+$env:ESSAI_CONFIRME=1; npm run essai:concurrence
 ```
 
-Le script écrit dans la base configurée par `.env`. Il crée des données fictives dont les identifiants commencent par `essai-`, puis les supprime à la fin.
+Avec Git Bash :
+
+```bash
+ESSAI_CONFIRME=1 npm run essai:concurrence
+```
+
+Le script écrit dans la base configurée par `.env`, qui est la base Neon partagée de l'équipe. Sans `ESSAI_CONFIRME=1`, il s'arrête sans rien modifier. Il crée des données fictives dont les identifiants commencent par `essai-`, puis les supprime à la fin. Si le script plante et que ce nettoyage échoue aussi, des données `essai-*` peuvent rester en base : elles sont supprimées au début de l'exécution suivante, avant la création des nouvelles données.
 
 Sortie obtenue :
 
 ```text
 === Scénario 1 : 3 crédits, 20 projets différents ===
 20 dépôts simultanés, 3 crédits disponibles au départ.
-Dépôts réussis : 3 (en 1047 ms)
+Dépôts réussis : 3 (en 1139 ms)
 Refusés (17) : Vous n'avez aucun crédit disponible. Achetez un crédit ou abonnez-vous à Pro.
 En base : 3 offres, 3 crédits USED, 0 crédit AVAILABLE
 OK : aucune survente (attendu 3 offres, chaque offre a consommé un crédit distinct).
 
 === Scénario 2 : 5 crédits, 20 dépôts sur le même projet ===
 20 dépôts simultanés, 5 crédits disponibles au départ.
-Dépôts réussis : 1 (en 979 ms)
+Dépôts réussis : 1 (en 967 ms)
 Refusés (19) : Vous avez déjà soumis une offre pour ce projet. Aucun crédit n'a été utilisé.
 En base : 1 offre, 1 crédit USED, 4 crédits AVAILABLE
 OK : aucune survente (attendu 1 offre, chaque offre a consommé un crédit distinct).
+
+=== Scénario 3 : 20 attributions simultanées du même projet, une offre différente chacune ===
+Attributions réussies : 1 (en 494 ms)
+Refusées (19) : Ce projet n'est plus ouvert : il a déjà été attribué ou fermé.
+En base : projet AWARDED, 1 offre ACCEPTED, 19 offres REJECTED, 0 offre SUBMITTED
+OK : une seule attribution a réussi, une seule offre ACCEPTED, toutes les autres REJECTED.
 ```
 
 Le crédit est pris par une mise à jour conditionnelle (`updateMany` avec `status: AVAILABLE` dans le `where`, puis vérification de `count === 1`). Quand deux dépôts visent le même crédit, PostgreSQL verrouille la ligne : le second attend, réévalue la condition, ne trouve plus le crédit disponible et passe au suivant. Dans le scénario 2, la contrainte unique `(projectId, contractorId)` refuse les offres en double : la transaction est annulée (`ROLLBACK`) et le crédit redevient disponible.
+
+Dans le scénario 3, l'attribution passe aussi par une mise à jour conditionnelle : `updateMany` avec `status: OPEN` dans le `where`, puis vérification de `count === 1`. La première attribution verrouille la ligne du projet et le passe à `AWARDED`. Les 19 autres attendent, réévaluent la condition, ne trouvent plus le projet `OPEN` et sont refusées : une seule offre peut être acceptée. Le projet est modifié avant les offres, donc un dépôt d'offre simultané attend aussi la fin de l'attribution (le déclencheur `bids_validate_project` lit le projet avec `FOR SHARE`), puis est refusé.
 
 ## Architecture
 

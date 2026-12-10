@@ -51,3 +51,55 @@ a { color: #0759a5; }
 }
 .panier-payer:hover { background: #064a8a; }
 .panier-payer:disabled { background: #9bb8d4; cursor: not-allowed; }
+
+.nav-auth { display: flex; align-items: center; gap: 1rem; }
+.nav-login-btn {
+  padding: 0.4rem 1rem; border: 1px solid #c8d6e5; border-radius: 0.4rem;
+  background: transparent; color: #fff; font-size: 0.9rem; cursor: pointer;
+}
+.nav-login-btn:hover { background: rgba(255, 255, 255, 0.1); }
+.nav-compte { color: #c8d6e5; text-decoration: none; font-size: 0.9rem; }
+.nav-compte:hover { color: #fff; }
+
+/* Auth pages */
+.auth-page { display: flex; justify-content: center; padding-top: 3rem; }
+
+/* Choix de rôle post-inscription */
+.choix-role-card {
+  text-align: center; max-width: 32rem; width: 100%;
+  padding: 2.5rem 2rem; background: #fff; border-radius: 1rem;
+  border: 1px solid #d8dee9; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+.choix-role-card h1 { font-size: 1.4rem; margin: 0 0 0.5rem; }
+.choix-role-card > p { color: #555; margin: 0 0 1.5rem; }
+.choix-role-options { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+.choix-role-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 0.4rem;
+  padding: 1.5rem 1.25rem; border: 2px solid #d8dee9; border-radius: 0.75rem;
+  background: #fff; cursor: pointer; flex: 1; min-width: 12rem; transition: border-color 0.15s;
+}
+.choix-role-btn:hover { border-color: #0759a5; }
+.choix-role-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.choix-role-icon { font-size: 2rem; }
+.choix-role-btn strong { font-size: 1.05rem; }
+.choix-role-btn span:last-child { font-size: 0.85rem; color: #555; }
+.choix-role-erreur { color: #c0392b; font-size: 0.9rem; margin: 0 0 1rem; }
+.choix-role-loading { color: #555; font-size: 0.9rem; margin-top: 1rem; }
+
+/* Compte (L2-A13) */
+.compte section { margin-top: 2rem; }
+.compte-sous-titre { color: #555; margin-top: -0.5rem; }
+.compte-titre-carte { margin: 0 0 0.5rem; font-size: 1.15rem; }
+.compte-resume { display: grid; grid-template-columns: minmax(14rem, 1fr) 2fr; gap: 1rem; margin-top: 1.5rem; }
+@media (max-width: 40rem) { .compte-resume { grid-template-columns: 1fr; } }
+.compte-credits { padding: 1.25rem; border-radius: 0.75rem; background: #0759a5; color: #fff; }
+.compte-credits a { color: #fff; }
+.compte-credits-libelle { margin: 0; text-transform: uppercase; font-size: 0.85rem; }
+.compte-credits-nombre { margin: 0.25rem 0; font-size: 3rem; font-weight: 700; }
+.compte-badge { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 1rem; background: #e3f2e8; color: #1d5b32; font-size: 0.85rem; font-weight: 600; }
+.compte-annuler { padding: 0.5rem 1rem; border: 1px solid #c0392b; border-radius: 0.5rem; background: #fff; color: #c0392b; font-weight: 600; }
+.compte-annuler:disabled { opacity: 0.5; cursor: not-allowed; }
+.compte-note { font-size: 0.85rem; color: #555; }
+.compte-vide { text-align: center; }
+.compte-table { width: 100%; border-collapse: collapse; background: #fff; }
+.compte-table th, .compte-table td { padding: 0.5rem; text-align: left; border-bottom: 1px solid #d8dee9; }

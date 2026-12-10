@@ -13,7 +13,7 @@ export const montantEnCentsSchema = z
   .pipe(
     z
       .number()
-      .int("Le montant doit être exprimé en cents entiers.")
-      .min(1, "Le montant doit être supérieur à zéro.")
+      .int()
+      .min(1, "Le montant doit être supérieur à 0 $.")
       .max(2147483647, "Le montant est trop élevé."),
   );
