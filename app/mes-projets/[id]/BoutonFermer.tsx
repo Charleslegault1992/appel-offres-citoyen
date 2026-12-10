@@ -21,9 +21,14 @@ export function BoutonFermer({ projectId }: { projectId: string }) {
     >
       <input type="hidden" name="projectId" value={projectId} />
 
-      <button type="submit" disabled={enCours}>
-        {enCours ? "Fermeture en cours..." : "Fermer mon projet"}
-      </button>
+      <button
+        type="submit"
+        disabled={enCours}
+        style={{
+          backgroundColor: "#b91c1c",
+          color: "white",
+        }}
+      ></button>
 
       {etat?.erreur && (
         <p role="alert" style={{ color: "#b91c1c" }}>

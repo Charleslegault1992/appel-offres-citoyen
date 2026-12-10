@@ -79,9 +79,7 @@ export default async function MesProjetOffresPage({
           Modifier mon projet
         </Link>
       )}
-      {(ouvert || projet.status === "DRAFT") && (
-        <BoutonFermer projectId={projet.id} />
-      )}
+
       <p>
         Statut : <strong>{statutProjet[projet.status]}</strong> · Budget maximal
         : <strong>{dollarsCanadiens.format(projet.budgetCents / 100)}</strong>
@@ -147,6 +145,12 @@ export default async function MesProjetOffresPage({
           </tbody>
         </table>
       }
+      {(ouvert || projet.status === "DRAFT") && (
+        <section style={{ marginTop: "2rem" }}>
+          <hr />
+          <BoutonFermer projectId={projet.id} />
+        </section>
+      )}
     </main>
   );
 }
