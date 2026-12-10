@@ -8,6 +8,7 @@ import { obtenirUtilisateurCourant } from "@/lib/services/auth";
 import { projetIdSchema } from "@/lib/validation/projets";
 import { BoutonAttribuer } from "./BoutonAttribuer";
 import { obtenirProjetModifiable } from "@/lib/services/projet";
+import { BoutonFermer } from "./BoutonFermer";
 
 const dollarsCanadiens = new Intl.NumberFormat("fr-CA", {
   style: "currency",
@@ -77,6 +78,9 @@ export default async function MesProjetOffresPage({
         <Link href={`/mes-projets/${projet.id}/modifier`} className="tarif-cta">
           Modifier mon projet
         </Link>
+      )}
+      {(ouvert || projet.status === "DRAFT") && (
+        <BoutonFermer projectId={projet.id} />
       )}
       <p>
         Statut : <strong>{statutProjet[projet.status]}</strong> · Budget maximal
