@@ -30,9 +30,36 @@ function ApercuPhoto({ photo }: { photo: File }) {
   );
 }
 
-export default function SelectionPhotos() {
+type PhotoExistante = {
+  id: string;
+  url: string;
+};
+
+const aucunePhoto: PhotoExistante[] = [];
+
+export default function SelectionPhotos({
+  imagesExistantes = aucunePhoto,
+}: {
+  imagesExistantes?: PhotoExistante[];
+}) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [photos, setPhotos] = useState<File[]>([]);
+  const [conservees, setConservees] = useState(imagesExistantes);
+
+  useEffect(() => {
+    const formulaire = inputRef.current?.form;
+
+    function reinitialiser() {
+      setPhotos([]);
+      setConservees(imagesExistantes);
+    }
+
+    formulaire?.addEventListener("reset", reinitialiser);
+
+    return () => {
+      formulaire?.removeEventListener("reset", reinitialiser);
+    };
+  }, [imagesExistantes]);
 
   function retirerPhoto(index: number) {
     const nouvellesPhotos = photos.filter((_, i) => i !== index);
@@ -70,6 +97,39 @@ export default function SelectionPhotos() {
           marginTop: "12px",
         }}
       >
+        {conservees.map((image) => (
+          <div key={image.id}>
+            <input
+              type="hidden"
+              name="photosConservees"
+              value={image.id}
+            />
+
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={image.url}
+              alt="Photo existante du projet"
+              style={{
+                width: "100%",
+                height: "110px",
+                objectFit: "cover",
+                borderRadius: "8px",
+              }}
+            />
+
+            <button
+              type="button"
+              onClick={() =>
+                setConservees((anciennes) =>
+                  anciennes.filter((p) => p.id !== image.id),
+                )
+              }
+            >
+              Retirer
+            </button>
+          </div>
+        ))}
+
         {photos.map((photo, index) => (
           <div key={index}>
             <ApercuPhoto photo={photo} />
@@ -81,7 +141,13 @@ export default function SelectionPhotos() {
         ))}
       </div>
 
-      <small>{photos.length}/3 photos sélectionnées</small>
+      <small>
+        {conservees.length + photos.length}/3 photos sélectionnées
+      </small>
+
+      {conservees.length + photos.length > 3 && (
+        <p role="alert">Un maximum de 3 photos est autorisé.</p>
+      )}
     </>
   );
 }

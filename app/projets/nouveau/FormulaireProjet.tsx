@@ -22,6 +22,10 @@ type Props = {
     description: string;
     region: string;
     budgetCents: number;
+    images: {
+      id: string;
+      url: string;
+    }[];
   };
 };
 
@@ -79,19 +83,17 @@ export default function FormulaireProjet({ action, projet }: Props) {
         <p role="alert">{etat.erreurs?.budget?.[0]}</p>
       </div>
 
-      {!projet && (
-        <fieldset>
-          <legend>Photos facultatives</legend>
+      <fieldset>
+        <legend>Photos facultatives</legend>
 
-          <SelectionPhotos />
+        <SelectionPhotos imagesExistantes={projet?.images} />
 
-          <small>
-            Maximum 3 photos de 1 Mo chacune. Formats JPEG, PNG et WEBP.
-          </small>
+        <small>
+          Maximum 3 photos de 1 Mo chacune. Formats JPEG, PNG et WEBP.
+        </small>
 
-          <p role="alert">{etat.erreurs?.images?.[0]}</p>
-        </fieldset>
-      )}
+        <p role="alert">{etat.erreurs?.images?.[0]}</p>
+      </fieldset>
 
       <p role="alert">{etat.message}</p>
 
