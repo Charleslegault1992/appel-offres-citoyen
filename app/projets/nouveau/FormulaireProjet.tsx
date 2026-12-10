@@ -1,5 +1,6 @@
 "use client";
 import styles from "./formulaire.module.css";
+import SelectionPhotos from "./SelectionPhotos";
 
 import { useActionState } from "react";
 
@@ -57,13 +58,7 @@ export default function FormulaireProjet({ action }: Props) {
       <fieldset>
         <legend>Photos facultatives</legend>
 
-        <input
-          id="photos"
-          name="photos"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          multiple
-        />
+        <SelectionPhotos />
 
         <small>
           Maximum 3 photos de 1 Mo chacune. Formats JPEG, PNG et WEBP.
