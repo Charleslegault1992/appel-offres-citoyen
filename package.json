@@ -18,7 +18,8 @@
     "test:watch": "vitest",
     "essai:concurrence": "tsx --env-file=.env --conditions=react-server scripts/essai-concurrence.ts",
     "essai:attribution": "tsx --env-file=.env --conditions=react-server scripts/preparer-essai-attribution.ts",
-    "essai:soumission": "tsx --env-file=.env --conditions=react-server scripts/preparer-essai-soumission.ts"
+    "essai:soumission": "tsx --env-file=.env --conditions=react-server scripts/preparer-essai-soumission.ts",
+    "admin:promouvoir": "tsx --env-file=.env --conditions=react-server scripts/promouvoir-admin.ts"
   },
   "dependencies": {
     "@clerk/localizations": "^4.29.2",
