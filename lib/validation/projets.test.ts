@@ -3,6 +3,7 @@ import {
   filtresProjetsSchema,
   projetIdSchema,
   creationProjetSchema,
+  validerFormulaireProjet,
 } from "./projets";
 
 describe("US-04 : validation des URL de projets", () => {
@@ -65,5 +66,86 @@ describe("US-02 : validation de la création d'un projet", () => {
         citizenId: "autre-utilisateur",
       }).success,
     ).toBe(false);
+  });
+
+  it("accepte un projet sans photo", () => {
+    expect(creationProjetSchema.parse(projet).images).toEqual([]);
+  });
+
+  it("accepte une photo HTTPS", () => {
+    expect(
+      creationProjetSchema.safeParse({
+        ...projet,
+        images: ["https://exemple.com/photo.jpg"],
+      }).success,
+    ).toBe(true);
+  });
+
+  it("refuse une URL de photo invalide", () => {
+    expect(
+      creationProjetSchema.safeParse({
+        ...projet,
+        images: ["bonjour"],
+      }).success,
+    ).toBe(false);
+  });
+
+  it("refuse plus de trois photos", () => {
+    expect(
+      creationProjetSchema.safeParse({
+        ...projet,
+        images: [
+          "https://exemple.com/1.jpg",
+          "https://exemple.com/2.jpg",
+          "https://exemple.com/3.jpg",
+          "https://exemple.com/4.jpg",
+        ],
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("US-02 : validation du formulaire", () => {
+  function creerFormulaire() {
+    const formulaire = new FormData();
+
+    formulaire.set("title", "Rénover une cuisine");
+    formulaire.set("description", "Changer les armoires");
+    formulaire.set("region", "Québec");
+    formulaire.set("budget", "18000");
+
+    return formulaire;
+  }
+
+  it("convertit correctement le budget du formulaire", () => {
+    const resultat = validerFormulaireProjet(creerFormulaire());
+
+    expect(resultat.success).toBe(true);
+
+    if (resultat.success) {
+      expect(resultat.data.budgetCents).toBe(1800000);
+    }
+  });
+
+  it("refuse un budget de zéro", () => {
+    const formulaire = creerFormulaire();
+    formulaire.set("budget", "0");
+
+    expect(validerFormulaireProjet(formulaire).success).toBe(false);
+  });
+
+  it("ignore les champs de photos vides", () => {
+    const formulaire = creerFormulaire();
+
+    formulaire.append("images", "https://exemple.com/photo.jpg");
+    formulaire.append("images", "");
+
+    const resultat = validerFormulaireProjet(formulaire);
+
+    expect(resultat.success).toBe(true);
+
+    if (resultat.success) {
+      expect(resultat.data.images).toEqual(["https://exemple.com/photo.jpg"]);
+    }
   });
 });

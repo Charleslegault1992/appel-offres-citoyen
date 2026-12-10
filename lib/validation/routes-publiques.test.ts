@@ -14,6 +14,7 @@ describe("US-01 : accès aux routes publiques", () => {
     expect(routePublique("/compte", "GET")).toBe(false);
     expect(routePublique("/admin", "GET")).toBe(false);
     expect(routePublique("/api/projets/prive", "GET")).toBe(false);
+    expect(routePublique("/projets/nouveau", "GET")).toBe(false);
   });
   it("permet le futur webhook Stripe sans session utilisateur, sur sa route exacte", () => {
     expect(routePublique("/api/webhooks/stripe", "POST")).toBe(true);

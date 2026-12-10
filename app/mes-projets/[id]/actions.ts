@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { AttributionError, attribuerProjet } from "@/lib/services/attribution";
 import { obtenirUtilisateurCourant } from "@/lib/services/auth";
 import { attributionSchema } from "@/lib/validation/attribution";
+import { fermerProjet } from "@/lib/services/projet";
+import { projetIdSchema } from "@/lib/validation/projets";
 
 export type EtatAttribution = { erreur: string } | null;
 
@@ -19,7 +21,9 @@ export async function attribuerOffreAction(
 ): Promise<EtatAttribution> {
   const utilisateur = await obtenirUtilisateurCourant();
   if (!utilisateur || utilisateur.role !== "CITIZEN") {
-    return { erreur: "Seul le citoyen qui a publié ce projet peut l'attribuer." };
+    return {
+      erreur: "Seul le citoyen qui a publié ce projet peut l'attribuer.",
+    };
   }
 
   const resultat = attributionSchema.safeParse({
@@ -27,7 +31,10 @@ export async function attribuerOffreAction(
     bidId: formData.get("bidId"),
   });
   if (!resultat.success) {
-    return { erreur: "La demande d'attribution est invalide. Rechargez la page et réessayez." };
+    return {
+      erreur:
+        "La demande d'attribution est invalide. Rechargez la page et réessayez.",
+    };
   }
 
   try {
@@ -42,5 +49,45 @@ export async function attribuerOffreAction(
   // Le projet n'est plus OPEN : la page du citoyen et la liste publique doivent se mettre à jour.
   revalidatePath(`/mes-projets/${resultat.data.projectId}`);
   revalidatePath("/projets");
+  return null;
+}
+
+export async function fermerProjetAction(
+  _etatPrecedent: EtatAttribution,
+  formData: FormData,
+): Promise<EtatAttribution> {
+  const utilisateur = await obtenirUtilisateurCourant();
+
+  if (!utilisateur || utilisateur.role !== "CITIZEN") {
+    return { erreur: "Accès non autorisé." };
+  }
+
+  const id = projetIdSchema.safeParse(formData.get("projectId"));
+
+  if (!id.success) {
+    return { erreur: "Projet invalide." };
+  }
+
+  try {
+    const ferme = await fermerProjet(utilisateur.id, id.data);
+
+    if (!ferme) {
+      return {
+        erreur: "Ce projet ne peut pas être fermé.",
+      };
+    }
+  } catch (erreur) {
+    console.error(erreur);
+
+    return {
+      erreur: "Impossible de fermer le projet.",
+    };
+  }
+
+  revalidatePath("/compte");
+  revalidatePath("/projets");
+  revalidatePath(`/projets/${id.data}`);
+  revalidatePath(`/mes-projets/${id.data}`);
+
   return null;
 }

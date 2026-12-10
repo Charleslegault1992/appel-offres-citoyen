@@ -1,0 +1,55 @@
+.formulaire {
+  max-width: 650px;
+  display: grid;
+  gap: 1rem;
+}
+
+.formulaire label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+}
+
+.formulaire input,
+.formulaire textarea {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #d8dee9;
+  border-radius: 0.5rem;
+  font: inherit;
+}
+
+.formulaire textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.formulaire fieldset {
+  border: 1px solid #d8dee9;
+  border-radius: 0.5rem;
+  padding: 1rem;
+}
+
+.formulaire fieldset div {
+  margin-bottom: 0.75rem;
+}
+
+.formulaire p {
+  color: #b91c1c;
+  font-size: 0.85rem;
+  margin: 0.25rem 0;
+}
+
+.formulaire button {
+  padding: 0.75rem;
+  background: #0759a5;
+  color: white;
+  border: none;
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+.formulaire button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
