@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
@@ -8,6 +9,10 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Appel d'offres citoyen",
   description: "Projets résidentiels et soumissions d'entrepreneurs vérifiés.",
+  icons: {
+    icon: "/favicon.ico",
+    apple: "/logo.jpeg",
+  },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
@@ -17,7 +22,16 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <body>
           <header className="site-header">
             <nav className="site-nav">
-              <Link href="/" className="site-logo">Appel d&apos;offres citoyen</Link>
+              <Link href="/" className="site-logo">
+                <Image
+                  src="/logo.jpeg"
+                  alt="Logo Appel d'offres citoyen"
+                  width={32}
+                  height={32}
+                  className="site-logo-img"
+                />
+                Appel d&apos;offres citoyen
+              </Link>
               <ul className="nav-links">
                 <li><Link href="/projets">Projets</Link></li>
                 <li><Link href="/catalogue">Catalogue</Link></li>
