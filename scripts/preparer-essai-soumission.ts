@@ -2,12 +2,17 @@
  * L2-A14 : prépare un essai manuel du dépôt de soumission (US-07, CA-09, CA-10, CA-15) dans le navigateur.
  *
  * Pour un entrepreneur déjà inscrit sur le site, ce script :
- *   - rend son profil RBQ VERIFIED (il crée un profil de démonstration s'il n'en a pas) ;
+ *   - lui crée un profil RBQ de démonstration VERIFIED ;
  *   - lui donne 2 crédits à l'unité, liés à des commandes PENDING (aucun paiement n'est simulé) ;
  *   - crée un projet OPEN de 18 000 $ publié par un citoyen fictif.
  *
- * Avant : se connecter au site avec un deuxième compte Clerk et choisir le rôle « Entrepreneur »
- * sur /inscription/choix-role (la ligne User est alors créée).
+ * Le script ne modifie jamais les données d'un compte : il refuse un entrepreneur qui a déjà un
+ * profil RBQ ou des crédits qui ne viennent pas de la démonstration. Sinon, il pourrait vérifier un
+ * vrai profil PENDING ou dépenser un crédit créé par un autre essai, et le nettoyage ne pourrait
+ * pas les remettre dans leur état d'origine.
+ *
+ * Avant : se connecter au site avec un nouveau compte Clerk de test et choisir le rôle
+ * « Entrepreneur » sur /inscription/choix-role (la ligne User est alors créée), sans remplir /profil.
  *
  * Lancer avec (Git Bash) :
  *   ESSAI_CONFIRME=1 npm run essai:soumission -- courriel.entrepreneur@exemple.ca
@@ -35,7 +40,6 @@ async function nettoyer() {
   await prisma.order.deleteMany({ where: { id: demo } });
   await prisma.project.deleteMany({ where: { id: PROJET_ID } });
   await prisma.user.deleteMany({ where: { id: CITOYEN_ID } });
-  // Seul le profil de démonstration est supprimé : un vrai profil (#34) est laissé en place.
   await prisma.contractorProfile.deleteMany({ where: { rbqNumber: RBQ_DEMO } });
 }
 
@@ -48,14 +52,22 @@ async function preparer(courriel: string) {
     );
   }
 
+  // Supprime d'abord les données d'un essai précédent : ce qui reste ensuite n'appartient pas à la démo.
   await nettoyer();
 
-  // RM-01 : seul un profil VERIFIED peut soumissionner.
-  // Un vrai profil existant (#34) est seulement marqué VERIFIED ; sinon on crée un profil de démonstration.
-  await prisma.contractorProfile.upsert({
-    where: { userId: entrepreneur.id },
-    update: { status: ProfileStatus.VERIFIED, verifiedAt: new Date() },
-    create: {
+  const profilExistant = await prisma.contractorProfile.findUnique({ where: { userId: entrepreneur.id } });
+  const creditsExistants = await prisma.credit.count({ where: { contractorId: entrepreneur.id } });
+  if (profilExistant || creditsExistants > 0) {
+    throw new Error(
+      "Annulé : ce compte a déjà un profil RBQ ou des crédits qui ne viennent pas de la démonstration. " +
+        "Le script ne les modifie pas : crée un nouveau compte Clerk de test, choisis le rôle " +
+        "« Entrepreneur », ne remplis pas /profil, puis relance le script avec ce courriel.",
+    );
+  }
+
+  // RM-01 : seul un profil VERIFIED peut soumissionner. Le profil de démonstration est supprimé au nettoyage.
+  await prisma.contractorProfile.create({
+    data: {
       userId: entrepreneur.id,
       rbqNumber: RBQ_DEMO,
       specialty: "salle de bain",
