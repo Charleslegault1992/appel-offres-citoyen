@@ -127,3 +127,25 @@ export async function modifierProjet(
     return resultat.count === 1;
   });
 }
+
+export async function obtenirProjetModifiable(
+  citizenId: string,
+  projectId: string,
+) {
+  return prisma.project.findFirst({
+    where: {
+      id: projectId,
+      citizenId,
+      status: { in: ["OPEN", "DRAFT"] },
+      expiresAt: { gt: new Date() },
+      bids: { none: {} },
+    },
+    select: {
+      id: true,
+      title: true,
+      description: true,
+      region: true,
+      budgetCents: true,
+    },
+  });
+}
