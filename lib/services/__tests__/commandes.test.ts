@@ -28,57 +28,52 @@ function creerItem(overrides: Partial<OrderItem> = {}): OrderItem {
 
 describe("B5 : validerPaiementStripe", () => {
   it("accepte un paiement valide (paid, cad, montant exact)", () => {
-    expect(() =>
-      validerPaiementStripe(
-        { payment_status: "paid", currency: "cad", amount_total: 575 },
-        575
-      )
-    ).not.toThrow();
+    const result = validerPaiementStripe(
+      { payment_status: "paid", currency: "cad", amount_total: 575 },
+      575
+    );
+    expect(result).toBeNull();
   });
 
   it("refuse si payment_status !== paid", () => {
-    expect(() =>
-      validerPaiementStripe(
-        { payment_status: "unpaid", currency: "cad", amount_total: 575 },
-        575
-      )
-    ).toThrow('Payment non complété : status "unpaid"');
+    const result = validerPaiementStripe(
+      { payment_status: "unpaid", currency: "cad", amount_total: 575 },
+      575
+    );
+    expect(result).toContain("unpaid");
   });
 
   it("refuse si currency !== cad", () => {
-    expect(() =>
-      validerPaiementStripe(
-        { payment_status: "paid", currency: "usd", amount_total: 575 },
-        575
-      )
-    ).toThrow('Devise invalide : "usd"');
+    const result = validerPaiementStripe(
+      { payment_status: "paid", currency: "usd", amount_total: 575 },
+      575
+    );
+    expect(result).toContain("usd");
   });
 
   it("refuse si currency est null", () => {
-    expect(() =>
-      validerPaiementStripe(
-        { payment_status: "paid", currency: null, amount_total: 575 },
-        575
-      )
-    ).toThrow('Devise invalide : "null"');
+    const result = validerPaiementStripe(
+      { payment_status: "paid", currency: null, amount_total: 575 },
+      575
+    );
+    expect(result).toContain("null");
   });
 
   it("refuse si amount_total ne correspond pas", () => {
-    expect(() =>
-      validerPaiementStripe(
-        { payment_status: "paid", currency: "cad", amount_total: 999 },
-        575
-      )
-    ).toThrow("Montant incohérent : Stripe 999 vs commande 575");
+    const result = validerPaiementStripe(
+      { payment_status: "paid", currency: "cad", amount_total: 999 },
+      575
+    );
+    expect(result).toContain("999");
+    expect(result).toContain("575");
   });
 
   it("accepte currency en majuscules (CAD)", () => {
-    expect(() =>
-      validerPaiementStripe(
-        { payment_status: "paid", currency: "CAD", amount_total: 575 },
-        575
-      )
-    ).not.toThrow();
+    const result = validerPaiementStripe(
+      { payment_status: "paid", currency: "CAD", amount_total: 575 },
+      575
+    );
+    expect(result).toBeNull();
   });
 });
 
@@ -91,16 +86,18 @@ describe("B5 : validerTransitionPaid", () => {
     expect(validerTransitionPaid("PAID")).toBe("skip");
   });
 
-  it("refuse CANCELED → PAID", () => {
-    expect(() => validerTransitionPaid("CANCELED")).toThrow(
-      "Transition invalide : CANCELED → PAID"
-    );
+  it("refuse CANCELED → PAID avec un motif", () => {
+    const result = validerTransitionPaid("CANCELED");
+    expect(result).not.toBe("ok");
+    expect(result).not.toBe("skip");
+    expect(result).toContain("CANCELED");
   });
 
-  it("refuse REFUNDED → PAID", () => {
-    expect(() => validerTransitionPaid("REFUNDED")).toThrow(
-      "Transition invalide : REFUNDED → PAID"
-    );
+  it("refuse REFUNDED → PAID avec un motif", () => {
+    const result = validerTransitionPaid("REFUNDED");
+    expect(result).not.toBe("ok");
+    expect(result).not.toBe("skip");
+    expect(result).toContain("REFUNDED");
   });
 });
 
@@ -149,20 +146,19 @@ describe("B5 : construireCredits", () => {
 
 describe("B5 : validerSessionCommande", () => {
   it("accepte si les session IDs correspondent", () => {
-    expect(() =>
-      validerSessionCommande("cs_test_abc123", "cs_test_abc123")
-    ).not.toThrow();
+    const result = validerSessionCommande("cs_test_abc123", "cs_test_abc123");
+    expect(result).toBeNull();
   });
 
   it("refuse si les session IDs ne correspondent pas", () => {
-    expect(() =>
-      validerSessionCommande("cs_test_abc123", "cs_test_xyz789")
-    ).toThrow("Session Stripe incohérente");
+    const result = validerSessionCommande("cs_test_abc123", "cs_test_xyz789");
+    expect(result).not.toBeNull();
+    expect(result).toContain("incohérente");
   });
 
   it("refuse si la commande n'a pas de session ID (null)", () => {
-    expect(() =>
-      validerSessionCommande(null, "cs_test_abc123")
-    ).toThrow("Session Stripe incohérente");
+    const result = validerSessionCommande(null, "cs_test_abc123");
+    expect(result).not.toBeNull();
+    expect(result).toContain("incohérente");
   });
 });

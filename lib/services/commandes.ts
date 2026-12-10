@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
+import { Prisma, WebhookStatus } from "@prisma/client";
 import { calculerTaxes } from "@/lib/services/taxes";
 import {
   validerPaiementStripe,
@@ -7,7 +8,8 @@ import {
   validerSessionCommande,
   construireCredits,
 } from "@/lib/services/validations-commande";
-import type { Order, OrderItem, Credit } from "@prisma/client";
+import type { Issue } from "@/lib/services/webhooks";
+import type { Order, OrderItem } from "@prisma/client";
 import type Stripe from "stripe";
 
 interface LigneArticle {
@@ -66,32 +68,36 @@ export async function creerCommandePending(
  * Confirme une commande PENDING → PAID après vérification du paiement Stripe.
  * RM-05 : PAID uniquement après webhook vérifié (payment_status, currency, montant).
  * RM-06 : crédits AVAILABLE créés atomiquement dans la même transaction.
- * PAID est un état définitif — aucune transition sortante.
+ * Appelée depuis appliquer() dans webhooks.ts, à l'intérieur de la transaction globale.
  */
 export async function confirmerCommande(
+  tx: Prisma.TransactionClient,
   orderId: string,
   stripeSession: Stripe.Checkout.Session
-): Promise<Order & { items: (OrderItem & { credits: Credit[] })[] }> {
-  const order = await prisma.order.findUnique({
+): Promise<Issue> {
+  const order = await tx.order.findUnique({
     where: { id: orderId },
     include: { items: true },
   });
 
   if (!order) {
-    throw new Error(`Commande introuvable : ${orderId}`);
+    return { statut: WebhookStatus.FAILED, message: `commande introuvable : ${orderId}` };
   }
 
   const transition = validerTransitionPaid(order.status);
   if (transition === "skip") {
-    return prisma.order.findUniqueOrThrow({
-      where: { id: orderId },
-      include: { items: { include: { credits: true } } },
-    });
+    return { statut: WebhookStatus.PROCESSED, message: `commande ${orderId} déjà PAID (idempotent)` };
+  }
+  if (transition !== "ok") {
+    return { statut: WebhookStatus.IGNORED, message: transition };
   }
 
-  validerSessionCommande(order.stripeCheckoutSessionId, stripeSession.id);
+  const erreurSession = validerSessionCommande(order.stripeCheckoutSessionId, stripeSession.id);
+  if (erreurSession) {
+    return { statut: WebhookStatus.IGNORED, message: erreurSession };
+  }
 
-  validerPaiementStripe(
+  const erreurPaiement = validerPaiementStripe(
     {
       payment_status: stripeSession.payment_status,
       currency: stripeSession.currency,
@@ -99,41 +105,48 @@ export async function confirmerCommande(
     },
     order.totalCents
   );
+  if (erreurPaiement) {
+    return { statut: WebhookStatus.IGNORED, message: erreurPaiement };
+  }
 
   const creditsData = construireCredits(order.contractorId, order.items);
 
-  return prisma.$transaction(async (tx) => {
-    const updated = await tx.order.updateMany({
-      where: { id: orderId, status: "PENDING" },
-      data: { status: "PAID", paidAt: new Date() },
-    });
-
-    if (updated.count === 0) {
-      throw new Error(
-        `Commande ${orderId} déjà traitée (double webhook probable)`
-      );
-    }
-
-    if (creditsData.length > 0) {
-      await tx.credit.createMany({ data: creditsData });
-    }
-
-    return tx.order.findUniqueOrThrow({
-      where: { id: orderId },
-      include: { items: { include: { credits: true } } },
-    });
+  const updated = await tx.order.updateMany({
+    where: { id: orderId, status: "PENDING" },
+    data: { status: "PAID", paidAt: new Date() },
   });
+
+  if (updated.count === 0) {
+    return { statut: WebhookStatus.PROCESSED, message: `commande ${orderId} déjà traitée (course)` };
+  }
+
+  if (creditsData.length > 0) {
+    await tx.credit.createMany({ data: creditsData });
+  }
+
+  return {
+    statut: WebhookStatus.PROCESSED,
+    message: `commande ${orderId} confirmée, ${creditsData.length} crédit(s) créé(s)`,
+  };
 }
 
 /**
  * Expire une commande PENDING → CANCELED.
- * Utilisé quand la session Stripe expire (31 min) ou par le script d'expiration.
- * Retourne le nombre de lignes affectées (0 = déjà traitée).
+ * Appelée depuis appliquer() pour checkout.session.expired,
+ * et depuis le script d'expiration (avec sa propre transaction).
  */
-export async function expirerCommande(orderId: string): Promise<number> {
-  const result = await prisma.order.updateMany({
+export async function expirerCommande(
+  tx: Prisma.TransactionClient,
+  orderId: string
+): Promise<Issue> {
+  const result = await tx.order.updateMany({
     where: { id: orderId, status: "PENDING" },
     data: { status: "CANCELED" },
   });
-  return result.count;
+
+  if (result.count === 0) {
+    return { statut: WebhookStatus.IGNORED, message: `commande ${orderId} plus PENDING (déjà traitée)` };
+  }
+
+  return { statut: WebhookStatus.PROCESSED, message: `commande ${orderId} expirée → CANCELED` };
 }

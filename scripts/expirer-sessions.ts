@@ -65,12 +65,12 @@ async function main() {
       }
     }
 
-    const count = await expirerCommande(cmd.id);
-    if (count > 0) {
+    const issue = await prisma.$transaction((tx) => expirerCommande(tx, cmd.id));
+    if (issue.statut === "PROCESSED") {
       console.log(`  ✓ ${cmd.id} (créée ${cmd.createdAt.toISOString()}) → CANCELED`);
       expirees++;
     } else {
-      console.log(`  — ${cmd.id} déjà traitée (ignorée)`);
+      console.log(`  — ${cmd.id} : ${issue.message}`);
     }
   }
 
