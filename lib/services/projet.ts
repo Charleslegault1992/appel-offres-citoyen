@@ -95,18 +95,45 @@ export async function creerProjet(citizenId: string, donnees: CreationProjet) {
 
 type ModificationProjet = Omit<CreationProjet, "images">;
 
+type ModificationPhotos = {
+  idsConserves: string[];
+  nouvellesUrls: string[];
+};
+
 export async function modifierProjet(
   citizenId: string,
   projectId: string,
   donnees: ModificationProjet,
+  photos?: ModificationPhotos,
 ) {
   return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`
+    const verrou = await tx.$queryRaw<{ id: string }[]>`
       SELECT id FROM projects
       WHERE id = ${projectId}
       AND citizen_id = ${citizenId}
       FOR UPDATE
     `;
+
+    if (verrou.length !== 1) return false;
+
+    const images = await tx.projectImage.findMany({
+      where: { projectId },
+      orderBy: { position: "asc" },
+    });
+
+    const conservees =
+      photos ?
+        images.filter((image) => photos.idsConserves.includes(image.id))
+      : images;
+
+    if (photos) {
+      if (
+        conservees.length !== photos.idsConserves.length ||
+        conservees.length + photos.nouvellesUrls.length > 3
+      ) {
+        return false;
+      }
+    }
 
     const resultat = await tx.project.updateMany({
       where: {
@@ -124,7 +151,37 @@ export async function modifierProjet(
       },
     });
 
-    return resultat.count === 1;
+    if (resultat.count !== 1) return false;
+
+    const retirees = images.filter(
+      (image) => !conservees.some((c) => c.id === image.id),
+    );
+
+    if (photos) {
+      await tx.projectImage.deleteMany({
+        where: {
+          projectId,
+          id: { in: retirees.map((image) => image.id) },
+        },
+      });
+
+      const position =
+        Math.max(-1, ...conservees.map((image) => image.position)) + 1;
+
+      if (photos.nouvellesUrls.length > 0) {
+        await tx.projectImage.createMany({
+          data: photos.nouvellesUrls.map((url, index) => ({
+            projectId,
+            url,
+            position: position + index,
+          })),
+        });
+      }
+    }
+
+    return {
+      urlsRetirees: retirees.map((image) => image.url),
+    };
   });
 }
 
@@ -146,6 +203,13 @@ export async function obtenirProjetModifiable(
       description: true,
       region: true,
       budgetCents: true,
+      images: {
+        orderBy: { position: "asc" },
+        select: {
+          id: true,
+          url: true,
+        },
+      },
     },
   });
 }
