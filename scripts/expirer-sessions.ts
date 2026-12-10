@@ -10,7 +10,7 @@
  */
 import { prisma } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
-import { expirerCommande, confirmerCommande } from "@/lib/services/commandes";
+import { expirerCommande } from "@/lib/services/commandes";
 
 const DELAI_EXPIRATION_MS = 35 * 60 * 1000; // 35 minutes
 
@@ -35,24 +35,33 @@ async function main() {
   );
 
   let expirees = 0;
-  let confirmees = 0;
+  let ignorees = 0;
   for (const cmd of commandesPending) {
-    // Vérifier le statut réel de la session Stripe avant d'annuler
     if (cmd.stripeCheckoutSessionId) {
       try {
         const session = await stripe.checkout.sessions.retrieve(
           cmd.stripeCheckoutSessionId
         );
 
-        // Le webhook est peut-être en retard — confirmer si la session est payée
+        // RM-05 : seul le webhook signé peut marquer PAID.
+        // Si la session est payée, le webhook finira par arriver — ne pas confirmer ici.
         if (session.payment_status === "paid") {
-          console.log(`  ⚠ ${cmd.id} : session Stripe payée mais webhook manqué, confirmation…`);
-          await confirmerCommande(cmd.id, session);
-          confirmees++;
+          console.log(`  ⚠ ${cmd.id} : session Stripe payée, en attente du webhook (RM-05). Laissée PENDING.`);
+          ignorees++;
           continue;
         }
-      } catch (err) {
-        console.log(`  ⚠ ${cmd.id} : impossible de vérifier la session Stripe, expiration…`);
+
+        // Si la session n'est pas encore expirée côté Stripe, ne pas annuler
+        if (session.status !== "expired") {
+          console.log(`  — ${cmd.id} : session Stripe encore active (${session.status}), laissée PENDING.`);
+          ignorees++;
+          continue;
+        }
+      } catch {
+        // Impossible de vérifier côté Stripe — laisser PENDING par prudence
+        console.log(`  ⚠ ${cmd.id} : impossible de vérifier la session Stripe, laissée PENDING.`);
+        ignorees++;
+        continue;
       }
     }
 
@@ -66,7 +75,7 @@ async function main() {
   }
 
   console.log(
-    `\nTerminé : ${expirees} expirée(s), ${confirmees} confirmée(s) (webhook rattrapé).`
+    `\nTerminé : ${expirees} expirée(s), ${ignorees} ignorée(s) (en attente du webhook ou erreur Stripe).`
   );
 }
 
