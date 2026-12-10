@@ -41,7 +41,21 @@ export default async function ComptePage() {
       {utilisateur.role === "CONTRACTOR" && (
         <CompteEntrepreneur utilisateur={utilisateur} />
       )}
-      {utilisateur.role === "ADMIN" && <p>Compte administrateur.</p>}
+      {utilisateur.role === "ADMIN" && (
+        <section>
+          <h2>Administration</h2>
+          <ul>
+            <li>
+              <Link href="/admin/profils">Profils RBQ à vérifier</Link>
+            </li>
+            <li>
+              <Link href="/admin/commandes">
+                Commandes et statut de paiement
+              </Link>
+            </li>
+          </ul>
+        </section>
+      )}
     </main>
   );
 }

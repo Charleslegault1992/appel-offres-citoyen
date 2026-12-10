@@ -40,6 +40,22 @@ npm run db:seed
 | `citoyen@exemple.ca` | `CITIZEN` | Publication d'un projet |
 | `entrepreneur@exemple.ca` | `CONTRACTOR` | Achat et soumission |
 
+Ces comptes n'ont pas de vrai compte Clerk : ils servent de données (auteurs de projets, commandes), mais on ne peut pas s'y connecter.
+
+### Accéder à l'administration
+
+Les pages `/admin/profils` (vérification des numéros RBQ) et `/admin/commandes` (statut de paiement) sont réservées au rôle `ADMIN`, vérifié sur le serveur. L'inscription ne propose pas ce rôle. Pour l'obtenir :
+
+1. Inscrivez-vous avec un nouveau compte Clerk de test, par exemple `nom.admin+clerk_test@example.com` (code de vérification `424242` en développement).
+2. Choisissez un rôle sur `/inscription/choix-role`.
+3. Lancez dans Git Bash :
+
+```bash
+ADMIN_CONFIRME=1 npm run admin:promouvoir -- nom.admin+clerk_test@example.com
+```
+
+Le script refuse un compte qui a déjà des données (profil RBQ, projets, offres, crédits, commandes ou abonnements).
+
 Le seed est idempotent et contient aussi deux produits, leurs prix en cents, un projet ouvert, une commande payée, sa ligne avec snapshot, un crédit disponible et l'événement webhook fictif correspondant. Les identifiants Stripe de prix restent vides : le parcours du Laboratoire 3 utilisera `price_data` avec les montants relus dans la base.
 
 ## Développement
