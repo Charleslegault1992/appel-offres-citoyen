@@ -92,3 +92,38 @@ export async function creerProjet(citizenId: string, donnees: CreationProjet) {
     },
   });
 }
+
+type ModificationProjet = Omit<CreationProjet, "images">;
+
+export async function modifierProjet(
+  citizenId: string,
+  projectId: string,
+  donnees: ModificationProjet,
+) {
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`
+      SELECT id FROM projects
+      WHERE id = ${projectId}
+      AND citizen_id = ${citizenId}
+      FOR UPDATE
+    `;
+
+    const resultat = await tx.project.updateMany({
+      where: {
+        id: projectId,
+        citizenId,
+        status: { in: ["OPEN", "DRAFT"] },
+        expiresAt: { gt: new Date() },
+        bids: { none: {} },
+      },
+      data: {
+        title: donnees.title,
+        description: donnees.description,
+        region: donnees.region,
+        budgetCents: donnees.budgetCents,
+      },
+    });
+
+    return resultat.count === 1;
+  });
+}
