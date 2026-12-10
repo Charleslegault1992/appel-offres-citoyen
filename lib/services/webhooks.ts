@@ -2,9 +2,10 @@ import "server-only";
 import type Stripe from "stripe";
 import { Prisma, PrismaClient, WebhookStatus } from "@prisma/client";
 import { estEvenementDejaRecu } from "@/lib/services/regles-webhook";
+import { confirmerCommande, expirerCommande } from "@/lib/services/commandes";
 
 /** Ce que le traitement d'un type d'événement a décidé, écrit dans WebhookEvent.status. */
-type Issue = { statut: WebhookStatus; message: string };
+export type Issue = { statut: WebhookStatus; message: string };
 
 /**
  * Traite un événement Stripe déjà vérifié par sa signature (RM-05), une seule fois (RM-06, ENF-07).
@@ -39,9 +40,27 @@ export async function traiterEvenement(prisma: PrismaClient, evenement: Stripe.E
   }
 }
 
-/** Aiguillage par type d'événement. L3-B5 ajoutera checkout.session.completed et expired. */
-async function appliquer(_tx: Prisma.TransactionClient, evenement: Stripe.Event): Promise<Issue> {
+/** Aiguillage par type d'événement — B5 : cycle de vie des commandes. */
+async function appliquer(tx: Prisma.TransactionClient, evenement: Stripe.Event): Promise<Issue> {
   switch (evenement.type) {
+    case "checkout.session.completed": {
+      const session = evenement.data.object as Stripe.Checkout.Session;
+      const orderId = session.metadata?.orderId;
+      if (!orderId) {
+        return { statut: WebhookStatus.IGNORED, message: "checkout.session.completed sans metadata.orderId" };
+      }
+      return confirmerCommande(tx, orderId, session);
+    }
+
+    case "checkout.session.expired": {
+      const session = evenement.data.object as Stripe.Checkout.Session;
+      const orderId = session.metadata?.orderId;
+      if (!orderId) {
+        return { statut: WebhookStatus.IGNORED, message: "checkout.session.expired sans metadata.orderId" };
+      }
+      return expirerCommande(tx, orderId);
+    }
+
     default:
       return { statut: WebhookStatus.IGNORED, message: `ignoré (${evenement.type})` };
   }
