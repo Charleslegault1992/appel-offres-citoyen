@@ -1,0 +1,47 @@
+import "server-only";
+import { stripe } from "@/lib/stripe";
+import { prisma } from "@/lib/prisma";
+import { env } from "@/lib/env";
+import { construireLignesStripe, verifierSommeLignes } from "./lignes-stripe";
+import type { Order, OrderItem } from "@prisma/client";
+
+/**
+ * Crée une session Stripe Checkout pour une commande PENDING.
+ * RM-05 : la commande reste PENDING — seul le webhook la passe à PAID.
+ * ENF-01 : aucune donnée de carte stockée, Stripe Checkout uniquement.
+ */
+export async function creerSessionCheckout(
+  order: Order & { items: OrderItem[] },
+  customerEmail: string
+): Promise<string> {
+  try {
+    const lineItems = construireLignesStripe(order.items);
+    verifierSommeLignes(lineItems, order.totalCents);
+    const session = await stripe.checkout.sessions.create(
+      {
+        mode: "payment",
+        customer_email: customerEmail,
+        client_reference_id: order.id,
+        line_items: lineItems,
+        metadata: { orderId: order.id },
+        success_url: `${env.NEXT_PUBLIC_APP_URL}/checkout/succes?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${env.NEXT_PUBLIC_APP_URL}/checkout/annulation`,
+        expires_at: Math.floor(Date.now() / 1000) + 31 * 60,
+      },
+      { idempotencyKey: `order_${order.id}` }
+    );
+
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { stripeCheckoutSessionId: session.id },
+    });
+
+    return session.url!;
+  } catch (error) {
+    await prisma.order.updateMany({
+      where: { id: order.id, status: "PENDING" },
+      data: { status: "CANCELED" },
+    });
+    throw error;
+  }
+}

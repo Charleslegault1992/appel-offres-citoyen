@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { obtenirRecapitulatif } from "@/lib/services/tarifs";
 import { recapitulatifSchema } from "@/lib/validation/recapitulatif";
+import BoutonPayer from "./BoutonPayer";
 
 export const dynamic = "force-dynamic";
 
@@ -77,10 +78,11 @@ export default async function PanierPage({ searchParams }: PanierPageProps) {
 
         <div className="panier-actions">
           <Link href="/tarifs" className="panier-retour">← Retour aux tarifs</Link>
-          {/* Le bouton Payer redirigera vers Stripe Checkout en L3-B1 */}
-          <button className="panier-payer" disabled>
-            Payer {cad.format(taxes.totalCents / 100)}
-          </button>
+          <BoutonPayer
+            produit={produit.code}
+            quantite={quantite}
+            label={`Payer ${cad.format(taxes.totalCents / 100)}`}
+          />
         </div>
       </div>
     </main>
