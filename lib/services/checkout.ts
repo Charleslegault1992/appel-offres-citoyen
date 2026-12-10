@@ -1,9 +1,27 @@
 import "server-only";
 import { stripe } from "@/lib/stripe";
 import { prisma } from "@/lib/prisma";
-import { env } from "@/lib/env";
 import { construireLignesStripe, verifierSommeLignes } from "./lignes-stripe";
 import type { Order, OrderItem } from "@prisma/client";
+
+/**
+ * Récupère la commande liée à une session Stripe Checkout.
+ * RM-05 : ne modifie jamais le statut — lecture seule.
+ */
+export async function obtenirCommandeParSession(
+  sessionId: string
+): Promise<(Order & { items: OrderItem[] }) | null> {
+  if (!sessionId.startsWith("cs_")) return null;
+
+  const session = await stripe.checkout.sessions.retrieve(sessionId);
+  const orderId = session.metadata?.orderId;
+  if (!orderId) return null;
+
+  return prisma.order.findUnique({
+    where: { id: orderId },
+    include: { items: true },
+  });
+}
 
 /**
  * Crée une session Stripe Checkout pour une commande PENDING.
@@ -12,7 +30,8 @@ import type { Order, OrderItem } from "@prisma/client";
  */
 export async function creerSessionCheckout(
   order: Order & { items: OrderItem[] },
-  customerEmail: string
+  customerEmail: string,
+  origin: string
 ): Promise<string> {
   try {
     const lineItems = construireLignesStripe(order.items);
@@ -24,8 +43,8 @@ export async function creerSessionCheckout(
         client_reference_id: order.id,
         line_items: lineItems,
         metadata: { orderId: order.id },
-        success_url: `${env.NEXT_PUBLIC_APP_URL}/checkout/succes?session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${env.NEXT_PUBLIC_APP_URL}/checkout/annulation`,
+        success_url: `${origin}/checkout/succes?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${origin}/checkout/annulation`,
         expires_at: Math.floor(Date.now() / 1000) + 31 * 60,
       },
       { idempotencyKey: `order_${order.id}` }
