@@ -91,6 +91,36 @@ Les versions récentes de la Stripe CLI exigent `--events` : la liste reprend le
 
 `stripe listen` affiche un secret `whsec_...` : copiez-le dans `STRIPE_WEBHOOK_SECRET` du fichier `.env`, puis redémarrez `npm run dev`. Dans un autre terminal, `stripe trigger checkout.session.completed` envoie un événement de test.
 
+## Cycle de vie des commandes (L3-B5)
+
+```mermaid
+stateDiagram-v2
+    [*] --> PENDING : creerCommandePending()
+    PENDING --> PAID : checkout.session.completed (webhook)
+    PENDING --> CANCELED : checkout.session.expired (webhook)
+    PENDING --> CANCELED : npm run stripe:expirer (script)
+    PAID --> [*]
+    CANCELED --> [*]
+```
+
+- **PENDING → PAID** : uniquement via le webhook signé `checkout.session.completed` (RM-05). La fonction `confirmerCommande` vérifie le `payment_status`, la devise, le montant et le `stripeCheckoutSessionId`, puis crée les crédits dans la même transaction (RM-06).
+- **PENDING → CANCELED** : via le webhook `checkout.session.expired` ou le script d'expiration ci-dessous.
+- **PAID** et **CANCELED** sont des états terminaux — aucune transition sortante.
+
+### Script d'expiration (`npm run stripe:expirer`)
+
+Expire les commandes PENDING dont la session Stripe a dépassé 35 minutes (marge de 4 min au-delà du `expires_at` de 31 min de Stripe).
+
+```powershell
+npm run stripe:expirer
+```
+
+Le script vérifie chaque commande auprès de l'API Stripe avant d'agir :
+- **Session payée** : laissée PENDING — le webhook signé finira par arriver (RM-05).
+- **Session encore active** : laissée PENDING — le client peut encore payer.
+- **Erreur API Stripe** : laissée PENDING par prudence.
+- **Session expirée** : passée à CANCELED.
+
 ## Essais de concurrence (L2-A4 et L2-A15)
 
 Le projet compte deux transactions Prisma protégées contre la concurrence :
