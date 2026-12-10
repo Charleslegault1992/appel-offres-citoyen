@@ -46,6 +46,20 @@ export function validerTransitionPaid(status: string): "ok" | "skip" {
 }
 
 /**
+ * Vérifie que le stripeCheckoutSessionId de la commande correspond à la session reçue.
+ */
+export function validerSessionCommande(
+  sessionIdCommande: string | null,
+  sessionIdRecu: string
+): void {
+  if (sessionIdCommande !== sessionIdRecu) {
+    throw new Error(
+      `Session Stripe incohérente : commande liée à "${sessionIdCommande}" mais reçu "${sessionIdRecu}"`
+    );
+  }
+}
+
+/**
  * Construit les données de crédits à créer pour une commande confirmée.
  * RM-06 : 1 Credit AVAILABLE par quantité de chaque item CREDIT_.
  */

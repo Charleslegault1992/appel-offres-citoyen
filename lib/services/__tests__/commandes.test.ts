@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   validerPaiementStripe,
   validerTransitionPaid,
+  validerSessionCommande,
   construireCredits,
 } from "../validations-commande";
 import type { OrderItem } from "@prisma/client";
@@ -143,5 +144,25 @@ describe("B5 : construireCredits", () => {
   it("retourne un tableau vide si aucun item", () => {
     const credits = construireCredits("contractor-1", []);
     expect(credits).toHaveLength(0);
+  });
+});
+
+describe("B5 : validerSessionCommande", () => {
+  it("accepte si les session IDs correspondent", () => {
+    expect(() =>
+      validerSessionCommande("cs_test_abc123", "cs_test_abc123")
+    ).not.toThrow();
+  });
+
+  it("refuse si les session IDs ne correspondent pas", () => {
+    expect(() =>
+      validerSessionCommande("cs_test_abc123", "cs_test_xyz789")
+    ).toThrow("Session Stripe incohérente");
+  });
+
+  it("refuse si la commande n'a pas de session ID (null)", () => {
+    expect(() =>
+      validerSessionCommande(null, "cs_test_abc123")
+    ).toThrow("Session Stripe incohérente");
   });
 });

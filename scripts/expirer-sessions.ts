@@ -9,7 +9,8 @@
  * et les passe à CANCELED via expirerCommande().
  */
 import { prisma } from "@/lib/prisma";
-import { expirerCommande } from "@/lib/services/commandes";
+import { stripe } from "@/lib/stripe";
+import { expirerCommande, confirmerCommande } from "@/lib/services/commandes";
 
 const DELAI_EXPIRATION_MS = 35 * 60 * 1000; // 35 minutes
 
@@ -21,7 +22,7 @@ async function main() {
       status: "PENDING",
       createdAt: { lt: limite },
     },
-    select: { id: true, createdAt: true },
+    select: { id: true, createdAt: true, stripeCheckoutSessionId: true },
   });
 
   if (commandesPending.length === 0) {
@@ -34,7 +35,27 @@ async function main() {
   );
 
   let expirees = 0;
+  let confirmees = 0;
   for (const cmd of commandesPending) {
+    // Vérifier le statut réel de la session Stripe avant d'annuler
+    if (cmd.stripeCheckoutSessionId) {
+      try {
+        const session = await stripe.checkout.sessions.retrieve(
+          cmd.stripeCheckoutSessionId
+        );
+
+        // Le webhook est peut-être en retard — confirmer si la session est payée
+        if (session.payment_status === "paid") {
+          console.log(`  ⚠ ${cmd.id} : session Stripe payée mais webhook manqué, confirmation…`);
+          await confirmerCommande(cmd.id, session);
+          confirmees++;
+          continue;
+        }
+      } catch (err) {
+        console.log(`  ⚠ ${cmd.id} : impossible de vérifier la session Stripe, expiration…`);
+      }
+    }
+
     const count = await expirerCommande(cmd.id);
     if (count > 0) {
       console.log(`  ✓ ${cmd.id} (créée ${cmd.createdAt.toISOString()}) → CANCELED`);
@@ -44,7 +65,9 @@ async function main() {
     }
   }
 
-  console.log(`\nTerminé : ${expirees}/${commandesPending.length} expirée(s).`);
+  console.log(
+    `\nTerminé : ${expirees} expirée(s), ${confirmees} confirmée(s) (webhook rattrapé).`
+  );
 }
 
 main()

@@ -4,6 +4,7 @@ import { calculerTaxes } from "@/lib/services/taxes";
 import {
   validerPaiementStripe,
   validerTransitionPaid,
+  validerSessionCommande,
   construireCredits,
 } from "@/lib/services/validations-commande";
 import type { Order, OrderItem, Credit } from "@prisma/client";
@@ -87,6 +88,8 @@ export async function confirmerCommande(
       include: { items: { include: { credits: true } } },
     });
   }
+
+  validerSessionCommande(order.stripeCheckoutSessionId, stripeSession.id);
 
   validerPaiementStripe(
     {
