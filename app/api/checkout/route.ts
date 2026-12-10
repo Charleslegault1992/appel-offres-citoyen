@@ -67,7 +67,8 @@ export async function POST(request: Request) {
     },
   ]);
 
-  const url = await creerSessionCheckout(order, user.email);
+  const origin = new URL(request.url).origin;
+  const url = await creerSessionCheckout(order, user.email, origin);
 
   return NextResponse.json({ url });
 }
