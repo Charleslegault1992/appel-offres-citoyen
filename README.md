@@ -74,6 +74,23 @@ npm run lint
 npm run build
 ```
 
+## Webhook Stripe (L3-B3)
+
+Adresse du webhook : `POST /api/webhooks/stripe` (en local : `http://localhost:3000/api/webhooks/stripe`).
+
+C'est la seule preuve d'un paiement (RM-05). La route lit le corps brut, vérifie l'en-tête `stripe-signature` avec `STRIPE_WEBHOOK_SECRET` et répond 400 si la signature est absente ou invalide, sans rien modifier dans la base. Un événement dont la signature est valide reçoit une réponse 200, même si son type n'est pas traité.
+
+Pour recevoir les événements de Stripe en local, avec la [Stripe CLI](https://docs.stripe.com/stripe-cli) (mode test) :
+
+```powershell
+stripe login
+stripe listen --events checkout.session.completed,checkout.session.expired,checkout.session.async_payment_succeeded,invoice.paid,invoice.payment_failed,customer.subscription.updated,customer.subscription.deleted,charge.refunded --forward-to localhost:3000/api/webhooks/stripe
+```
+
+Les versions récentes de la Stripe CLI exigent `--events` : la liste reprend les événements de la section 3.4 du cahier des charges.
+
+`stripe listen` affiche un secret `whsec_...` : copiez-le dans `STRIPE_WEBHOOK_SECRET` du fichier `.env`, puis redémarrez `npm run dev`. Dans un autre terminal, `stripe trigger checkout.session.completed` envoie un événement de test.
+
 ## Essais de concurrence (L2-A4 et L2-A15)
 
 Le projet compte deux transactions Prisma protégées contre la concurrence :
