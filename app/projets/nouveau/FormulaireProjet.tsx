@@ -57,18 +57,17 @@ export default function FormulaireProjet({ action }: Props) {
       <fieldset>
         <legend>Photos facultatives</legend>
 
-        {[1, 2, 3].map((numero) => (
-          <div key={numero}>
-            <label htmlFor={`image-${numero}`}>Photo {numero}</label>
+        <input
+          id="photos"
+          name="photos"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          multiple
+        />
 
-            <input
-              id={`image-${numero}`}
-              name="images"
-              type="url"
-              placeholder="https://exemple.com/photo.jpg"
-            />
-          </div>
-        ))}
+        <small>
+          Maximum 3 photos de 1 Mo chacune. Formats JPEG, PNG et WEBP.
+        </small>
 
         <p role="alert">{etat.erreurs?.images?.[0]}</p>
       </fieldset>
