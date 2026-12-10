@@ -2,6 +2,7 @@ import "server-only";
 import { stripe } from "@/lib/stripe";
 import { prisma } from "@/lib/prisma";
 import { env } from "@/lib/env";
+import { construireLignesStripe, verifierSommeLignes } from "./lignes-stripe";
 import type { Order, OrderItem } from "@prisma/client";
 
 /**
@@ -13,34 +14,35 @@ export async function creerSessionCheckout(
   order: Order & { items: OrderItem[] },
   customerEmail: string
 ): Promise<string> {
-  const lineItems = order.items.map((item) => ({
-    price_data: {
-      currency: "cad",
-      product_data: {
-        name: item.productNameSnapshot,
+  const lineItems = construireLignesStripe(order.items);
+  verifierSommeLignes(lineItems, order.totalCents);
+
+  try {
+    const session = await stripe.checkout.sessions.create(
+      {
+        mode: "payment",
+        customer_email: customerEmail,
+        client_reference_id: order.id,
+        line_items: lineItems,
+        metadata: { orderId: order.id },
+        success_url: `${env.NEXT_PUBLIC_APP_URL}/checkout/succes?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${env.NEXT_PUBLIC_APP_URL}/checkout/annulation`,
+        expires_at: Math.floor(Date.now() / 1000) + 31 * 60,
       },
-      unit_amount: item.unitPriceCents + Math.round(item.gstCents / item.quantity) + Math.round(item.qstCents / item.quantity),
-    },
-    quantity: item.quantity,
-  }));
+      { idempotencyKey: `order_${order.id}` }
+    );
 
-  const session = await stripe.checkout.sessions.create(
-    {
-      mode: "payment",
-      customer_email: customerEmail,
-      line_items: lineItems,
-      metadata: { orderId: order.id },
-      success_url: `${env.NEXT_PUBLIC_APP_URL}/checkout/succes?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${env.NEXT_PUBLIC_APP_URL}/checkout/annulation`,
-      expires_at: Math.floor(Date.now() / 1000) + 30 * 60,
-    },
-    { idempotencyKey: `order_${order.id}` }
-  );
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { stripeCheckoutSessionId: session.id },
+    });
 
-  await prisma.order.update({
-    where: { id: order.id },
-    data: { stripeCheckoutSessionId: session.id },
-  });
-
-  return session.url!;
+    return session.url!;
+  } catch (error) {
+    await prisma.order.updateMany({
+      where: { id: order.id, status: "PENDING" },
+      data: { status: "CANCELED" },
+    });
+    throw error;
+  }
 }

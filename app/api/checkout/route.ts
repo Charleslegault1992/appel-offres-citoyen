@@ -12,18 +12,40 @@ import { recapitulatifSchema } from "@/lib/validation/recapitulatif";
  */
 export async function POST(request: Request) {
   const user = await obtenirUtilisateurCourant();
-  if (!user || user.role !== "CONTRACTOR") {
+  if (!user) {
     return NextResponse.json(
-      { error: "Connexion en tant qu'entrepreneur requise." },
+      { error: "Connexion requise." },
       { status: 401 }
     );
   }
+  if (user.role !== "CONTRACTOR") {
+    return NextResponse.json(
+      { error: "Seul un entrepreneur peut effectuer un achat." },
+      { status: 403 }
+    );
+  }
 
-  const body = await request.json();
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json(
+      { error: "Corps de la requête invalide." },
+      { status: 400 }
+    );
+  }
+
   const resultat = recapitulatifSchema.safeParse(body);
   if (!resultat.success) {
     return NextResponse.json(
       { error: "Produit ou quantité invalide." },
+      { status: 400 }
+    );
+  }
+
+  if (resultat.data.produit === "PRO_MONTHLY") {
+    return NextResponse.json(
+      { error: "L'abonnement Pro sera disponible prochainement." },
       { status: 400 }
     );
   }
