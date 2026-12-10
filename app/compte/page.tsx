@@ -2,7 +2,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { User } from "@prisma/client";
 import { obtenirUtilisateurCourant } from "@/lib/services/auth";
-import { lireCompteCitoyen, lireCompteEntrepreneur } from "@/lib/services/compte";
+import {
+  lireCompteCitoyen,
+  lireCompteEntrepreneur,
+} from "@/lib/services/compte";
 import {
   libelleStatutAbonnement,
   libelleStatutCommande,
@@ -11,8 +14,14 @@ import {
   libelleStatutProjet,
 } from "@/lib/services/regles-compte";
 
-const dollarsCanadiens = new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD" });
-const dateLongue = new Intl.DateTimeFormat("fr-CA", { dateStyle: "long", timeZone: "America/Toronto" });
+const dollarsCanadiens = new Intl.NumberFormat("fr-CA", {
+  style: "currency",
+  currency: "CAD",
+});
+const dateLongue = new Intl.DateTimeFormat("fr-CA", {
+  dateStyle: "long",
+  timeZone: "America/Toronto",
+});
 
 /**
  * L2-A13 (#35) : tableau de bord de l'utilisateur connecté.
@@ -26,8 +35,12 @@ export default async function ComptePage() {
   return (
     <main className="compte">
       <h1>Bonjour {utilisateur.name}</h1>
-      {utilisateur.role === "CITIZEN" && <CompteCitoyen utilisateur={utilisateur} />}
-      {utilisateur.role === "CONTRACTOR" && <CompteEntrepreneur utilisateur={utilisateur} />}
+      {utilisateur.role === "CITIZEN" && (
+        <CompteCitoyen utilisateur={utilisateur} />
+      )}
+      {utilisateur.role === "CONTRACTOR" && (
+        <CompteEntrepreneur utilisateur={utilisateur} />
+      )}
       {utilisateur.role === "ADMIN" && <p>Compte administrateur.</p>}
     </main>
   );
@@ -38,54 +51,69 @@ async function CompteCitoyen({ utilisateur }: { utilisateur: User }) {
 
   return (
     <section>
-      <h2>Mes projets</h2>
-      {projets.length === 0 ? (
+      <Link href="/projets/nouveau" className="tarif-cta">
+        Publier un projet
+      </Link>
+      {projets.length === 0 ?
         <div className="card compte-vide">
-          <p><strong>Aucun projet publié</strong></p>
+          <p>
+            <strong>Aucun projet publié</strong>
+          </p>
         </div>
-      ) : (
-        <ul className="cards">
+      : <ul className="cards">
           {projets.map((projet) => (
             <li key={projet.id} className="card">
               <h3 className="compte-titre-carte">
                 <Link href={`/mes-projets/${projet.id}`}>{projet.title}</Link>
               </h3>
               <p>
-                {projet.region} · Budget maximal : <strong>{dollarsCanadiens.format(projet.budgetCents / 100)}</strong>
+                {projet.region} · Budget maximal :{" "}
+                <strong>
+                  {dollarsCanadiens.format(projet.budgetCents / 100)}
+                </strong>
               </p>
               <p>
-                <span className="compte-badge">{libelleStatutProjet[projet.status]}</span>{" "}
-                {projet._count.bids} offre{projet._count.bids > 1 ? "s" : ""} reçue{projet._count.bids > 1 ? "s" : ""}
+                <span className="compte-badge">
+                  {libelleStatutProjet[projet.status]}
+                </span>{" "}
+                {projet._count.bids} offre{projet._count.bids > 1 ? "s" : ""}{" "}
+                reçue{projet._count.bids > 1 ? "s" : ""}
               </p>
             </li>
           ))}
         </ul>
-      )}
+      }
     </section>
   );
 }
 
 async function CompteEntrepreneur({ utilisateur }: { utilisateur: User }) {
-  const { profil, nombreCreditsDisponibles, abonnement, soumissions, commandes } = await lireCompteEntrepreneur(
-    utilisateur.id,
-  );
+  const {
+    profil,
+    nombreCreditsDisponibles,
+    abonnement,
+    soumissions,
+    commandes,
+  } = await lireCompteEntrepreneur(utilisateur.id);
   // Une annulation n'a de sens que pour un abonnement encore en cours et pas déjà annulé pour la fin de période.
   const abonnementEnCours =
-    abonnement !== null && (abonnement.status === "ACTIVE" || abonnement.status === "PAST_DUE");
+    abonnement !== null &&
+    (abonnement.status === "ACTIVE" || abonnement.status === "PAST_DUE");
 
   return (
     <>
       <p className="compte-sous-titre">
-        {profil ? (
+        {profil ?
           <>
-            Profil entrepreneur {libelleStatutProfilCompte[profil.status]} · RBQ {profil.rbqNumber} ·{" "}
-            <Link href="/profil">Voir mon profil</Link>
+            Profil entrepreneur {libelleStatutProfilCompte[profil.status]} · RBQ{" "}
+            {profil.rbqNumber} · <Link href="/profil">Voir mon profil</Link>
           </>
-        ) : (
-          <>
-            Profil entrepreneur incomplet : <Link href="/profil">fournir mon numéro RBQ</Link> pour pouvoir soumissionner.
+        : <>
+            Profil entrepreneur incomplet :{" "}
+            <Link href="/profil">fournir mon numéro RBQ</Link> pour pouvoir
+            soumissionner.
           </>
-        )}
+        }
       </p>
 
       <div className="compte-resume">
@@ -97,23 +125,29 @@ async function CompteEntrepreneur({ utilisateur }: { utilisateur: User }) {
 
         <div className="card">
           <h2 className="compte-titre-carte">Abonnement Pro</h2>
-          {abonnement === null ? (
+          {abonnement === null ?
             <p>
               Aucun abonnement. <Link href="/tarifs">Voir le forfait Pro</Link>
             </p>
-          ) : (
-            <>
+          : <>
               <p>
-                <span className="compte-badge">{libelleStatutAbonnement[abonnement.status]}</span>
+                <span className="compte-badge">
+                  {libelleStatutAbonnement[abonnement.status]}
+                </span>
               </p>
               {abonnementEnCours && (
                 <p>
-                  {abonnement.cancelAtPeriodEnd ? "Se termine le " : "Prochain renouvellement : "}
+                  {abonnement.cancelAtPeriodEnd ?
+                    "Se termine le "
+                  : "Prochain renouvellement : "}
                   {dateLongue.format(abonnement.periodEndAt)}
                 </p>
               )}
               {abonnement.status === "PAST_DUE" && (
-                <p>Le dernier paiement a échoué. Vos crédits déjà payés restent valides jusqu&apos;à la fin de la période.</p>
+                <p>
+                  Le dernier paiement a échoué. Vos crédits déjà payés restent
+                  valides jusqu&apos;à la fin de la période.
+                </p>
               )}
               {abonnementEnCours && !abonnement.cancelAtPeriodEnd && (
                 <>
@@ -121,24 +155,29 @@ async function CompteEntrepreneur({ utilisateur }: { utilisateur: User }) {
                   <button type="button" disabled className="compte-annuler">
                     Annuler à la fin de la période
                   </button>
-                  <p className="compte-note">Disponible au laboratoire 3 (Stripe).</p>
+                  <p className="compte-note">
+                    Disponible au laboratoire 3 (Stripe).
+                  </p>
                 </>
               )}
             </>
-          )}
+          }
         </div>
       </div>
 
       <section>
         <h2>Soumissions récentes</h2>
-        {soumissions.length === 0 ? (
+        {soumissions.length === 0 ?
           <div className="card compte-vide">
-            <p><strong>Aucune soumission récente</strong></p>
+            <p>
+              <strong>Aucune soumission récente</strong>
+            </p>
             <p>Explorez les projets ouverts pour utiliser vos crédits.</p>
-            <Link href="/projets" className="tarif-cta">Explorer les projets</Link>
+            <Link href="/projets" className="tarif-cta">
+              Explorer les projets
+            </Link>
           </div>
-        ) : (
-          <table className="compte-table">
+        : <table className="compte-table">
             <thead>
               <tr>
                 <th>Projet</th>
@@ -152,11 +191,11 @@ async function CompteEntrepreneur({ utilisateur }: { utilisateur: User }) {
                 <tr key={offre.id}>
                   <td>
                     {/* La page publique d'un projet n'existe que tant qu'il est ouvert. */}
-                    {offre.project.status === "OPEN" ? (
-                      <Link href={`/projets/${offre.project.id}`}>{offre.project.title}</Link>
-                    ) : (
-                      offre.project.title
-                    )}
+                    {offre.project.status === "OPEN" ?
+                      <Link href={`/projets/${offre.project.id}`}>
+                        {offre.project.title}
+                      </Link>
+                    : offre.project.title}
                   </td>
                   <td>{dollarsCanadiens.format(offre.amountCents / 100)}</td>
                   <td>{dateLongue.format(offre.createdAt)}</td>
@@ -165,17 +204,18 @@ async function CompteEntrepreneur({ utilisateur }: { utilisateur: User }) {
               ))}
             </tbody>
           </table>
-        )}
+        }
       </section>
 
       <section>
         <h2>Historique d&apos;achats</h2>
-        {commandes.length === 0 ? (
+        {commandes.length === 0 ?
           <div className="card compte-vide">
-            <p><strong>Aucun achat</strong></p>
+            <p>
+              <strong>Aucun achat</strong>
+            </p>
           </div>
-        ) : (
-          <table className="compte-table">
+        : <table className="compte-table">
             <thead>
               <tr>
                 <th>Date</th>
@@ -189,7 +229,12 @@ async function CompteEntrepreneur({ utilisateur }: { utilisateur: User }) {
                 <tr key={commande.id}>
                   <td>{dateLongue.format(commande.createdAt)}</td>
                   <td>
-                    {commande.items.map((ligne) => `${ligne.productNameSnapshot} × ${ligne.quantity}`).join(", ")}
+                    {commande.items
+                      .map(
+                        (ligne) =>
+                          `${ligne.productNameSnapshot} × ${ligne.quantity}`,
+                      )
+                      .join(", ")}
                   </td>
                   <td>{dollarsCanadiens.format(commande.totalCents / 100)}</td>
                   <td>{libelleStatutCommande[commande.status]}</td>
@@ -197,7 +242,7 @@ async function CompteEntrepreneur({ utilisateur }: { utilisateur: User }) {
               ))}
             </tbody>
           </table>
-        )}
+        }
       </section>
     </>
   );
