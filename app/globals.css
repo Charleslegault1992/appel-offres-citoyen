@@ -85,3 +85,21 @@ a { color: #0759a5; }
 .choix-role-btn span:last-child { font-size: 0.85rem; color: #555; }
 .choix-role-erreur { color: #c0392b; font-size: 0.9rem; margin: 0 0 1rem; }
 .choix-role-loading { color: #555; font-size: 0.9rem; margin-top: 1rem; }
+
+/* Compte (L2-A13) */
+.compte section { margin-top: 2rem; }
+.compte-sous-titre { color: #555; margin-top: -0.5rem; }
+.compte-titre-carte { margin: 0 0 0.5rem; font-size: 1.15rem; }
+.compte-resume { display: grid; grid-template-columns: minmax(14rem, 1fr) 2fr; gap: 1rem; margin-top: 1.5rem; }
+@media (max-width: 40rem) { .compte-resume { grid-template-columns: 1fr; } }
+.compte-credits { padding: 1.25rem; border-radius: 0.75rem; background: #0759a5; color: #fff; }
+.compte-credits a { color: #fff; }
+.compte-credits-libelle { margin: 0; text-transform: uppercase; font-size: 0.85rem; }
+.compte-credits-nombre { margin: 0.25rem 0; font-size: 3rem; font-weight: 700; }
+.compte-badge { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 1rem; background: #e3f2e8; color: #1d5b32; font-size: 0.85rem; font-weight: 600; }
+.compte-annuler { padding: 0.5rem 1rem; border: 1px solid #c0392b; border-radius: 0.5rem; background: #fff; color: #c0392b; font-weight: 600; }
+.compte-annuler:disabled { opacity: 0.5; cursor: not-allowed; }
+.compte-note { font-size: 0.85rem; color: #555; }
+.compte-vide { text-align: center; }
+.compte-table { width: 100%; border-collapse: collapse; background: #fff; }
+.compte-table th, .compte-table td { padding: 0.5rem; text-align: left; border-bottom: 1px solid #d8dee9; }
