@@ -213,3 +213,18 @@ export async function obtenirProjetModifiable(
     },
   });
 }
+
+export async function fermerProjet(citizenId: string, projectId: string) {
+  const resultat = await prisma.project.updateMany({
+    where: {
+      id: projectId,
+      citizenId,
+      status: { in: ["OPEN", "DRAFT"] },
+    },
+    data: {
+      status: "CLOSED",
+    },
+  });
+
+  return resultat.count === 1;
+}
