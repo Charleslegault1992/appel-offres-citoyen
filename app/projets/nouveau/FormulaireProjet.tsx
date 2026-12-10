@@ -9,7 +9,7 @@ export type EtatFormulaire = {
     title?: string[];
     description?: string[];
     region?: string[];
-    budgetCents?: string[];
+    budget?: string[];
     images?: string[];
   };
 };
@@ -42,16 +42,16 @@ export default function FormulaireProjet({ action }: Props) {
       </div>
 
       <div>
-        <label htmlFor="budgetCents">Budget maximal ($)</label>
+        <label htmlFor="budget">Budget maximal ($)</label>
         <input
-          id="budgetCents"
-          name="budgetCents"
+          id="budget"
+          name="budget"
           type="number"
           min="0.01"
           step="0.01"
           required
         />
-        <p role="alert">{etat.erreurs?.budgetCents?.[0]}</p>
+        <p role="alert">{etat.erreurs?.budget?.[0]}</p>
       </div>
 
       <fieldset>

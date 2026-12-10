@@ -32,7 +32,7 @@ describe("US-02 : validation de la création d'un projet", () => {
     title: "Rénover une cuisine",
     description: "Changer les armoires",
     region: "Québec",
-    budgetCents: "25000",
+    budget: "25000",
   };
 
   it("accepte un projet valide", () => {
@@ -45,7 +45,7 @@ describe("US-02 : validation de la création d'un projet", () => {
     expect(
       creationProjetSchema.safeParse({
         ...projet,
-        budgetCents: "-50",
+        budget: "-50",
       }).success,
     ).toBe(false);
   });
@@ -112,7 +112,7 @@ describe("US-02 : validation du formulaire", () => {
     formulaire.set("title", "Rénover une cuisine");
     formulaire.set("description", "Changer les armoires");
     formulaire.set("region", "Québec");
-    formulaire.set("budgetCents", "18000");
+    formulaire.set("budget", "18000");
 
     return formulaire;
   }
@@ -129,7 +129,7 @@ describe("US-02 : validation du formulaire", () => {
 
   it("refuse un budget de zéro", () => {
     const formulaire = creerFormulaire();
-    formulaire.set("budgetCents", "0");
+    formulaire.set("budget", "0");
 
     expect(validerFormulaireProjet(formulaire).success).toBe(false);
   });
