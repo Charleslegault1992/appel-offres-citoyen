@@ -14,10 +14,9 @@ export async function creerSessionCheckout(
   order: Order & { items: OrderItem[] },
   customerEmail: string
 ): Promise<string> {
-  const lineItems = construireLignesStripe(order.items);
-  verifierSommeLignes(lineItems, order.totalCents);
-
   try {
+    const lineItems = construireLignesStripe(order.items);
+    verifierSommeLignes(lineItems, order.totalCents);
     const session = await stripe.checkout.sessions.create(
       {
         mode: "payment",

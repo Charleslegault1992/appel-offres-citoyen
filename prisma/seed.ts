@@ -117,6 +117,7 @@ async function seedCatalogue() {
     create: {
       id: ids.creditPrice,
       productId: ids.creditProduct,
+      stripePriceId: null,
       amountCents: 500,
       currency: "cad",
       interval: BillingInterval.ONE_TIME,
@@ -129,6 +130,7 @@ async function seedCatalogue() {
     create: {
       id: ids.proPrice,
       productId: ids.proProduct,
+      stripePriceId: null,
       amountCents: 2999,
       currency: "cad",
       interval: BillingInterval.MONTH,
