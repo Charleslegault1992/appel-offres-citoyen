@@ -1,0 +1,48 @@
+import "server-only";
+import type Stripe from "stripe";
+import { Prisma, PrismaClient, WebhookStatus } from "@prisma/client";
+import { estEvenementDejaRecu } from "@/lib/services/regles-webhook";
+
+/** Ce que le traitement d'un type d'événement a décidé, écrit dans WebhookEvent.status. */
+type Issue = { statut: WebhookStatus; message: string };
+
+/**
+ * Traite un événement Stripe déjà vérifié par sa signature (RM-05), une seule fois (RM-06, ENF-07).
+ *
+ * Tout se fait dans une seule transaction :
+ * 1. insérer l'événement dans WebhookEvent (clé = evt_... de Stripe) — le verrou d'idempotence;
+ * 2. appliquer le traitement de son type;
+ * 3. noter PROCESSED ou IGNORED et processedAt.
+ *
+ * - Doublon : l'insertion viole la clé primaire (P2002), rien n'est refait → « déjà traité ».
+ *   La route répond 200 et Stripe arrête de renvoyer l'événement (CA-08).
+ * - Panne pendant le traitement : ROLLBACK, l'insertion est annulée aussi. L'erreur est
+ *   relancée (500 voulu) et Stripe renverra l'événement, qui sera alors traité normalement.
+ *   C'est pourquoi le statut FAILED n'est jamais écrit : la ligne n'existerait plus.
+ */
+export async function traiterEvenement(prisma: PrismaClient, evenement: Stripe.Event): Promise<string> {
+  try {
+    return await prisma.$transaction(async (tx) => {
+      await tx.webhookEvent.create({ data: { id: evenement.id, type: evenement.type } });
+
+      const issue = await appliquer(tx, evenement);
+
+      await tx.webhookEvent.update({
+        where: { id: evenement.id },
+        data: { status: issue.statut, processedAt: new Date() },
+      });
+      return issue.message;
+    });
+  } catch (erreur) {
+    if (estEvenementDejaRecu(erreur)) return "déjà traité";
+    throw erreur;
+  }
+}
+
+/** Aiguillage par type d'événement. L3-B5 ajoutera checkout.session.completed et expired. */
+async function appliquer(_tx: Prisma.TransactionClient, evenement: Stripe.Event): Promise<Issue> {
+  switch (evenement.type) {
+    default:
+      return { statut: WebhookStatus.IGNORED, message: `ignoré (${evenement.type})` };
+  }
+}
