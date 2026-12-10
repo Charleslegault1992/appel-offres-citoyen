@@ -13,8 +13,7 @@ export const envSchema = z.object({
 
   CLERK_SECRET_KEY: z.string().regex(/^sk_(test|live)_.+$/),
 
-  STRIPE_SECRET_KEY: z.string()
-    .regex(/^sk_test_.+$/, "Une clé Stripe de test est requise."),
+  STRIPE_SECRET_KEY: z.string().regex(/^sk_test_.+$/, "Une clé Stripe de test est requise."),
 
   STRIPE_WEBHOOK_SECRET: z.string().regex(/^whsec_.+$/),
 
@@ -24,3 +23,5 @@ export const envSchema = z.object({
     protocol: /^https?$/,
   }),
 });
+
+export const env = envSchema.parse(process.env); // parse : une erreur ici est un bogue
