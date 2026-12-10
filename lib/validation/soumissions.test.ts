@@ -28,7 +28,31 @@ describe("US-07 : validation des soumissions", () => {
     }).success).toBe(false);
   });
 
-  it("refuse une identité entrepreneur imposée", () => {
+  it("A3 : un montant de 0 $ donne un message en français sous le champ montant", () => {
+    const resultat = soumissionSchema.safeParse({ ...soumission, montant: "0" });
+
+    expect(resultat.success).toBe(false);
+    if (!resultat.success) {
+      expect(resultat.error.issues.map((p) => [p.path[0], p.message])).toEqual([
+        ["montant", "Le montant doit être supérieur à 0 $."],
+      ]);
+    }
+  });
+
+  it("A3 : un montant vide donne une erreur sous le champ montant seulement", () => {
+    const resultat = soumissionSchema.safeParse({ ...soumission, montant: "" });
+
+    expect(resultat.success).toBe(false);
+    if (!resultat.success) {
+      expect(resultat.error.issues.map((p) => [p.path[0], p.message])).toEqual([["montant", "Montant invalide."]]);
+    }
+  });
+
+  it("CA-15 : le schéma convertit 19 000,00 $ en cents exacts (le budget est vérifié par le service)", () => {
+    expect(soumissionSchema.parse({ ...soumission, montant: "19000,00" }).amountCents).toBe(1900000);
+  });
+
+  it("ENF-06 : refuse une identité entrepreneur imposée", () => {
     expect(soumissionSchema.safeParse({
       ...soumission,
       contractorId: "autre-utilisateur",
