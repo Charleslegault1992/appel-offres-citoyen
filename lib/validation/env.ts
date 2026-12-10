@@ -23,5 +23,3 @@ export const envSchema = z.object({
     protocol: /^https?$/,
   }),
 });
-
-export const env = envSchema.parse(process.env); // parse : une erreur ici est un bogue
