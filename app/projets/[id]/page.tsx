@@ -4,6 +4,7 @@ import { estProprietaireDuProjet } from "@/lib/services/attribution";
 import { obtenirUtilisateurCourant } from "@/lib/services/auth";
 import { obtenirProjet } from "@/lib/services/projet";
 import { projetIdSchema } from "@/lib/validation/projets";
+import { FormulaireSoumission } from "./FormulaireSoumission";
 
 const dollarsCanadiens = new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD" });
 
@@ -61,6 +62,18 @@ export default async function ProjetDetailPage({
 
       <h2>Description</h2>
       <p>{projet.description}</p>
+
+      {/* US-07 : seul un entrepreneur voit le formulaire. Le service revérifie tout côté serveur (ENF-06). */}
+      <h2>Déposer une offre</h2>
+      {utilisateur?.role === "CONTRACTOR" ? (
+        <FormulaireSoumission projectId={projet.id} budget={dollarsCanadiens.format(projet.budgetCents / 100)} />
+      ) : proprietaire ? (
+        <p>Vous avez publié ce projet : les entrepreneurs y déposent leurs offres.</p>
+      ) : (
+        <p>
+          <Link href="/connexion">Connectez-vous en tant qu&apos;entrepreneur</Link> pour déposer une offre.
+        </p>
+      )}
 
       {projet.images.length > 0 && (
         <>

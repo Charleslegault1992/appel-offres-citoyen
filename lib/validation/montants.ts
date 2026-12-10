@@ -10,4 +10,10 @@ export const montantEnCentsSchema = z
 
     return Number(dollars) * 100 + Number(cents.padEnd(2, "0"));
   })
-  .pipe(z.number().int().min(1).max(2147483647));
+  .pipe(
+    z
+      .number()
+      .int()
+      .min(1, "Le montant doit être supérieur à 0 $.")
+      .max(2147483647, "Le montant est trop élevé."),
+  );
