@@ -4,6 +4,7 @@ import {
   validerTransitionPaid,
   validerSessionCommande,
   construireCredits,
+  CODE_PRODUIT_CREDIT,
 } from "../validations-commande";
 import type { OrderItem } from "@prisma/client";
 
@@ -14,7 +15,7 @@ function creerItem(overrides: Partial<OrderItem> = {}): OrderItem {
   return {
     id: "item-1",
     orderId: "order-1",
-    productCodeSnapshot: "CREDIT_BID",
+    productCodeSnapshot: CODE_PRODUIT_CREDIT,
     productNameSnapshot: "Crédit de soumission",
     unitPriceCents: 500,
     quantity: 5,
@@ -102,7 +103,20 @@ describe("B5 : validerTransitionPaid", () => {
 });
 
 describe("B5 : construireCredits", () => {
-  it("crée 1 crédit par quantité pour un item CREDIT_", () => {
+  it("CA-06 : un item BID_CREDIT × 1 (code réel du seed) donne exactement 1 crédit", () => {
+    const item = creerItem({ productCodeSnapshot: "BID_CREDIT", quantity: 1 });
+    const credits = construireCredits("contractor-1", [item]);
+
+    expect(credits).toHaveLength(1);
+    expect(credits[0]).toEqual({
+      contractorId: "contractor-1",
+      orderItemId: "item-1",
+      source: "UNIT_PURCHASE",
+      status: "AVAILABLE",
+    });
+  });
+
+  it("crée 1 crédit par quantité pour un item BID_CREDIT", () => {
     const item = creerItem({ quantity: 3 });
     const credits = construireCredits("contractor-1", [item]);
 
@@ -115,7 +129,7 @@ describe("B5 : construireCredits", () => {
     }
   });
 
-  it("ignore les items qui ne commencent pas par CREDIT_", () => {
+  it("ignore les items dont le code n'est pas BID_CREDIT", () => {
     const item = creerItem({
       productCodeSnapshot: "PRO_MONTHLY",
       quantity: 1,

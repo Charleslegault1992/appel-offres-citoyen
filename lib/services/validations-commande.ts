@@ -53,9 +53,13 @@ export function validerSessionCommande(
   return null;
 }
 
+/** Code du produit « crédit de soumission » (voir prisma/seed.ts). */
+export const CODE_PRODUIT_CREDIT = "BID_CREDIT";
+
 /**
  * Construit les données de crédits à créer pour une commande confirmée.
- * RM-06 : 1 Credit AVAILABLE par quantité de chaque item CREDIT_.
+ * RM-06, CA-06 : 1 Credit AVAILABLE par quantité de chaque item BID_CREDIT.
+ * On compare au code copié dans la ligne (productCodeSnapshot), pas au produit actuel.
  */
 export function construireCredits(
   contractorId: string,
@@ -74,7 +78,7 @@ export function construireCredits(
   }[] = [];
 
   for (const item of items) {
-    if (item.productCodeSnapshot.startsWith("CREDIT_")) {
+    if (item.productCodeSnapshot === CODE_PRODUIT_CREDIT) {
       for (let i = 0; i < item.quantity; i++) {
         creditsData.push({
           contractorId,
