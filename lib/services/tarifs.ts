@@ -58,15 +58,3 @@ export async function listerTarifsAvecTaxes(): Promise<ProduitAvecTaxes[]> {
     }));
 }
 
-/** Récapitulatif en lecture seule : aucun prix ne vient du navigateur. */
-export async function obtenirRecapitulatif(code: string, quantite: number) {
-  if (!Number.isInteger(quantite) || quantite < 1 || quantite > 100) return null;
-  const produit = (await listerTarifsAvecTaxes()).find((item) => item.code === code);
-  if (!produit || (produit.price.interval === "MONTH" && quantite !== 1)) return null;
-  return {
-    produit,
-    prix: produit.price,
-    quantite,
-    taxes: calculerTaxes(produit.price.amountCents * quantite),
-  };
-}

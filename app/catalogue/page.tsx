@@ -1,11 +1,14 @@
+import Link from "next/link";
 import { listerProduitsActifs } from "@/lib/services/catalogue";
+import { obtenirUtilisateurCourant } from "@/lib/services/auth";
+import BoutonAjouterAuPanier from "@/app/panier/BoutonAjouterAuPanier";
 
 export const dynamic = "force-dynamic";
 
 const dollarsCanadiens = new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD" });
 
 export default async function CataloguePage() {
-  const produits = await listerProduitsActifs();
+  const [produits, utilisateur] = await Promise.all([listerProduitsActifs(), obtenirUtilisateurCourant()]);
 
   return (
     <main>
@@ -18,6 +21,12 @@ export default async function CataloguePage() {
               {produit.prices.map((prix) => (
                 <p key={prix.id}>{dollarsCanadiens.format(prix.amountCents / 100)}{prix.interval === "MONTH" ? " par mois" : ""}</p>
               ))}
+              {/* L2-A5 : l'ajout passe par le panier enregistré en base. */}
+              {produit.prices.length > 0 && (utilisateur?.role === "CONTRACTOR" ? (
+                <BoutonAjouterAuPanier produit={produit.code} label="Ajouter au panier" />
+              ) : !utilisateur ? (
+                <Link href="/connexion" className="tarif-cta">Se connecter pour acheter</Link>
+              ) : null)}
             </li>
           ))}
         </ul>

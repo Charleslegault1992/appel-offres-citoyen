@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
 import { obtenirUtilisateurCourant } from "@/lib/services/auth";
-import { obtenirRecapitulatif } from "@/lib/services/tarifs";
-import { creerCommandePending } from "@/lib/services/commandes";
 import { creerSessionCheckout } from "@/lib/services/checkout";
-import { recapitulatifSchema } from "@/lib/validation/recapitulatif";
+import {
+  PanierError,
+  creerCommandeDepuisPanier,
+  viderLignesCommandees,
+} from "@/lib/services/panier";
 
 /**
- * POST /api/checkout — crée une commande PENDING puis redirige vers Stripe.
+ * POST /api/checkout — transforme le panier en commande PENDING, puis redirige vers Stripe.
+ * L2-A5 : le navigateur n'envoie rien ; le panier est lu en base pour l'utilisateur de la session.
  * UC-08 : les prix sont relus depuis la base, jamais du navigateur.
  * RM-01 : entrepreneur connecté requis.
  */
@@ -25,50 +28,21 @@ export async function POST(request: Request) {
     );
   }
 
-  let body: unknown;
+  let commande;
   try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json(
-      { error: "Corps de la requête invalide." },
-      { status: 400 }
-    );
+    commande = await creerCommandeDepuisPanier(user.id);
+  } catch (erreur) {
+    if (erreur instanceof PanierError) {
+      return NextResponse.json({ error: erreur.message }, { status: 400 });
+    }
+    throw erreur;
   }
-
-  const resultat = recapitulatifSchema.safeParse(body);
-  if (!resultat.success) {
-    return NextResponse.json(
-      { error: "Produit ou quantité invalide." },
-      { status: 400 }
-    );
-  }
-
-  if (resultat.data.produit === "PRO_MONTHLY") {
-    return NextResponse.json(
-      { error: "L'abonnement Pro sera disponible prochainement." },
-      { status: 400 }
-    );
-  }
-
-  const recap = await obtenirRecapitulatif(resultat.data.produit, resultat.data.quantite);
-  if (!recap) {
-    return NextResponse.json(
-      { error: "Produit introuvable." },
-      { status: 404 }
-    );
-  }
-
-  const order = await creerCommandePending(user.id, [
-    {
-      productCode: recap.produit.code,
-      productName: recap.produit.name,
-      unitPriceCents: recap.prix.amountCents,
-      quantity: recap.quantite,
-    },
-  ]);
 
   const origin = new URL(request.url).origin;
-  const url = await creerSessionCheckout(order, user.email, origin);
+  const url = await creerSessionCheckout(commande.order, user.email, origin);
+
+  // Le panier n'est vidé qu'une fois la session Stripe créée : si Stripe échoue, l'entrepreneur le garde.
+  await viderLignesCommandees(user.id, commande.cartItemIds);
 
   return NextResponse.json({ url });
 }

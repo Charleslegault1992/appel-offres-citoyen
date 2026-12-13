@@ -99,6 +99,7 @@ model User {
   credits           Credit[]           @relation("ContractorCredits")
   orders            Order[]            @relation("ContractorOrders")
   subscriptions     Subscription[]     @relation("ContractorSubscriptions")
+  cart              Cart?
 
   @@map("users")
 }
@@ -190,12 +191,13 @@ model Credit {
 }
 
 model Product {
-  id     String      @id @default(cuid())
-  code   String      @unique
-  name   String
-  type   ProductType
-  active Boolean     @default(true)
-  prices Price[]
+  id        String      @id @default(cuid())
+  code      String      @unique
+  name      String
+  type      ProductType
+  active    Boolean     @default(true)
+  prices    Price[]
+  cartItems CartItem[]
 
   @@map("products")
 }
@@ -213,6 +215,34 @@ model Price {
 
   @@index([productId])
   @@map("prices")
+}
+
+// L2-A5 : panier persistant, un seul par utilisateur. Il ne garde jamais de prix (A6, UC-08).
+model Cart {
+  id        String     @id @default(cuid())
+  userId    String     @unique @map("user_id")
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     CartItem[]
+
+  @@map("carts")
+}
+
+// Ligne de panier : le produit et la quantité seulement. CHECK (quantity BETWEEN 1 AND 100) en SQL.
+model CartItem {
+  id        String   @id @default(cuid())
+  cartId    String   @map("cart_id")
+  productId String   @map("product_id")
+  quantity  Int
+  createdAt DateTime @default(now()) @map("created_at")
+  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@unique([cartId, productId])
+  @@index([cartId])
+  @@index([productId])
+  @@map("cart_items")
 }
 
 model Order {

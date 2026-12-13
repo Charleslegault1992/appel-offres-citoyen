@@ -37,7 +37,7 @@ a { color: #0759a5; }
 .tarif-cta:hover { background: #064a8a; }
 
 /* Panier */
-.panier-recap { max-width: 36rem; }
+.panier-recap { max-width: 44rem; }
 .panier-table { width: 100%; border-collapse: collapse; margin-bottom: 1.25rem; }
 .panier-table th, .panier-table td { padding: 0.4rem 0.5rem; text-align: left; }
 .panier-table th { border-bottom: 1px solid #d8dee9; font-size: 0.85rem; color: #555; }
@@ -52,6 +52,16 @@ a { color: #0759a5; }
 }
 .panier-payer:hover { background: #064a8a; }
 .panier-payer:disabled { background: #9bb8d4; cursor: not-allowed; }
+.panier-erreur { color: #b91c1c; margin: 0.5rem 0; }
+.panier-quantite { display: flex; align-items: center; gap: 0.4rem; }
+.panier-quantite label { font-size: 0.8rem; color: #555; }
+.panier-quantite input { width: 4.5rem; }
+.panier-retirer { background: none; border: none; color: #b91c1c; text-decoration: underline; cursor: pointer; }
+.panier-retirer:disabled { color: #999; cursor: not-allowed; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
 
 .nav-auth { display: flex; align-items: center; gap: 1rem; }
 .nav-login-btn {

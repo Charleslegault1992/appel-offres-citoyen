@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { listerTarifsAvecTaxes } from "@/lib/services/tarifs";
+import { obtenirUtilisateurCourant } from "@/lib/services/auth";
+import BoutonAjouterAuPanier from "@/app/panier/BoutonAjouterAuPanier";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +12,7 @@ const cad = new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD" 
  * avec TPS, TVQ et total calculés côté serveur (RM-04, CA-05, US-10).
  */
 export default async function TarifsPage() {
-  const tarifs = await listerTarifsAvecTaxes();
+  const [tarifs, utilisateur] = await Promise.all([listerTarifsAvecTaxes(), obtenirUtilisateurCourant()]);
 
   return (
     <main>
@@ -55,9 +57,15 @@ export default async function TarifsPage() {
               </tbody>
             </table>
 
-            <Link href={`/panier?produit=${encodeURIComponent(t.code)}`} className="tarif-cta">
-              {t.code === "BID_CREDIT" ? "Acheter un crédit" : "S’abonner à Pro"}
-            </Link>
+            {/* L2-A5 : l'ajout passe par le panier enregistré en base. */}
+            {utilisateur?.role === "CONTRACTOR" ? (
+              <BoutonAjouterAuPanier
+                produit={t.code}
+                label={t.code === "BID_CREDIT" ? "Ajouter un crédit au panier" : "Ajouter Pro au panier"}
+              />
+            ) : !utilisateur ? (
+              <Link href="/connexion" className="tarif-cta">Se connecter pour acheter</Link>
+            ) : null}
           </li>
         ))}
       </ul>

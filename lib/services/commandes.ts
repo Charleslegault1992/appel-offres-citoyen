@@ -23,10 +23,12 @@ interface LigneArticle {
  * Crée une commande PENDING avec ses lignes et les snapshots prix/taxes.
  * UC-08 : les prix sont relus depuis la base, jamais du navigateur.
  * RM-04 : tous les montants sont en cents, taxes arrondies séparément.
+ * `client` permet de l'appeler dans une transaction (L2-A5 : commande créée depuis le panier).
  */
 export async function creerCommandePending(
   contractorId: string,
-  articles: LigneArticle[]
+  articles: LigneArticle[],
+  client: Prisma.TransactionClient = prisma
 ): Promise<Order & { items: OrderItem[] }> {
   let subtotalCents = 0;
   let gstCents = 0;
@@ -51,7 +53,7 @@ export async function creerCommandePending(
     };
   });
 
-  return prisma.order.create({
+  return client.order.create({
     data: {
       contractorId,
       subtotalCents,
