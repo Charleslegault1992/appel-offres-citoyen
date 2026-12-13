@@ -97,13 +97,14 @@ Les versions récentes de la Stripe CLI exigent `--events` : la liste reprend le
 stateDiagram-v2
     [*] --> PENDING : creerCommandePending()
     PENDING --> PAID : checkout.session.completed (webhook)
+    PENDING --> PAID : checkout.session.async_payment_succeeded (webhook, paiement différé)
     PENDING --> CANCELED : checkout.session.expired (webhook)
     PENDING --> CANCELED : npm run stripe:expirer (script)
     PAID --> [*]
     CANCELED --> [*]
 ```
 
-- **PENDING → PAID** : uniquement via le webhook signé `checkout.session.completed` (RM-05). La fonction `confirmerCommande` vérifie le `payment_status`, la devise, le montant et le `stripeCheckoutSessionId`, puis crée les crédits dans la même transaction (RM-06).
+- **PENDING → PAID** : uniquement via le webhook signé `checkout.session.completed`, ou `checkout.session.async_payment_succeeded` pour un paiement différé (RM-05). La fonction `confirmerCommande` vérifie le `payment_status`, la devise, le montant et le `stripeCheckoutSessionId`, puis crée les crédits dans la même transaction (RM-06).
 - **PENDING → CANCELED** : via le webhook `checkout.session.expired` ou le script d'expiration ci-dessous.
 - **PAID** et **CANCELED** sont des états terminaux — aucune transition sortante.
 
