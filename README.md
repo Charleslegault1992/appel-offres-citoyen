@@ -14,6 +14,26 @@ Plateforme Web transactionnelle québécoise où les citoyens publient gratuitem
 - [Diagrammes de classes et de séquence](docs/classes.md)
 - [Maquettes](docs/maquettes/)
 
+## Installation complète
+
+À partir d'un ordinateur neuf :
+
+```powershell
+git clone https://github.com/Charleslegault1992/appel-offres-citoyen.git
+Set-Location appel-offres-citoyen
+Copy-Item .env.example .env
+# Remplir .env avec votre base PostgreSQL, vos clés Clerk et vos clés Stripe de test.
+npm install
+npx prisma migrate deploy
+npx prisma generate
+npx prisma db seed
+npm run build
+npm test
+npm run dev
+```
+
+L'application répond sur `http://localhost:3000`. Le webhook Stripe doit être lancé dans un deuxième terminal selon la section [Webhook Stripe](#webhook-stripe-l3-b3). Les commandes Prisma doivent être exécutées depuis la racine afin que la configuration du projet soit chargée.
+
 ## Base de données
 
 Le schéma Prisma cible PostgreSQL sur Neon. Les montants sont stockés en cents et la migration initiale ajoute les contraintes financières décrites dans le cahier des charges.
@@ -73,6 +93,19 @@ npm run typecheck
 npm run lint
 npm run build
 ```
+
+## Scénario de démonstration
+
+1. Ouvrir `/catalogue` et vérifier que le crédit de soumission et l'abonnement Pro viennent de la base.
+2. Ouvrir `/tarifs` et vérifier les montants québécois : crédit à 5,75 $ taxes comprises et Pro à 34,48 $ par mois.
+3. Créer un compte entrepreneur, choisir le rôle `CONTRACTOR`, puis remplir le profil RBQ dans `/profil`.
+4. Avec un compte administrateur, ouvrir `/admin/profils` et approuver le profil RBQ.
+5. Revenir au compte entrepreneur, ajouter deux crédits au panier, modifier la quantité, puis recharger la page : le panier doit rester présent.
+6. Ouvrir `/projets`, filtrer par région et consulter un projet ouvert; l'adresse précise du citoyen ne doit pas être affichée.
+7. Effectuer le paiement de test avec la carte `4242 4242 4242 4242`, puis attendre la confirmation du webhook.
+8. Vérifier dans `/compte` que la commande est `PAID` et que deux crédits `AVAILABLE` ont été ajoutés une seule fois.
+9. Déposer une offre sous le budget d'un projet; vérifier qu'un seul crédit passe à `USED` et qu'une deuxième offre au même projet est refusée.
+10. Avec le citoyen propriétaire, comparer les offres dans `/mes-projets/[id]`, attribuer le projet et vérifier qu'une deuxième attribution est refusée.
 
 ## Webhook Stripe (L3-B3)
 
@@ -176,6 +209,17 @@ stripe listen --events checkout.session.completed,checkout.session.expired,check
    - La commande passe de `PENDING` à `CANCELED`.
    - Aucun crédit n'est créé (CA-07).
    - Le script `npm run stripe:expirer` traite uniquement les commandes dont la session est déjà expirée côté Stripe.
+
+Le produit vendu est un droit de soumission numérique : il n'existe aucun stock physique ni aucune place réservée à remettre. Tant que la commande est `PENDING`, aucun crédit n'est créé. L'expiration compense donc l'achat en passant atomiquement la commande à `CANCELED`; aucun crédit n'est accordé et aucun inventaire n'a à être restauré.
+
+## Captures de la partie A
+
+| Capture | Preuve | Fichier |
+| --- | --- | --- |
+| 1 | Accueil et navigation globale | [docs/captures/accueil.png](docs/captures/accueil.png) |
+| 2 | Catalogue chargé depuis la base | [docs/captures/catalogue.png](docs/captures/catalogue.png) |
+| 3 | Projets ouverts, budgets et filtres régionaux | [docs/captures/projets.png](docs/captures/projets.png) |
+| 4 | Tarifs avec TPS, TVQ et totaux calculés côté serveur | [docs/captures/tarifs.png](docs/captures/tarifs.png) |
 
 ### Captures de preuve
 
