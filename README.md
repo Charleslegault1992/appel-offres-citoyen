@@ -101,7 +101,7 @@ npm run build
 3. Créer un compte entrepreneur, choisir le rôle `CONTRACTOR`, puis remplir le profil RBQ dans `/profil`.
 4. Avec un compte administrateur, ouvrir `/admin/profils` et approuver le profil RBQ.
 5. Revenir au compte entrepreneur, ajouter deux crédits au panier, modifier la quantité, puis recharger la page : le panier doit rester présent.
-6. Ouvrir `/projets`, filtrer par région et consulter un projet ouvert; l'adresse précise du citoyen ne doit pas être affichée.
+6. Avec un nouveau compte Clerk citoyen (rôle `CITIZEN`), publier un projet via `/projets/nouveau` et conserver ce compte pour l'étape 10. Revenir au compte entrepreneur, ouvrir `/projets`, filtrer par région et consulter ce projet ouvert, à utiliser aussi aux étapes 9 et 10; l'adresse précise du citoyen ne doit pas être affichée.
 7. Effectuer le paiement de test avec la carte `4242 4242 4242 4242`, puis attendre la confirmation du webhook.
 8. Vérifier dans `/compte` que la commande est `PAID` et que deux crédits `AVAILABLE` ont été ajoutés une seule fois.
 9. Déposer une offre sous le budget d'un projet; vérifier qu'un seul crédit passe à `USED` et qu'une deuxième offre au même projet est refusée.
