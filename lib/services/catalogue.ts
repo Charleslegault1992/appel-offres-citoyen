@@ -11,7 +11,7 @@ export async function listerProduitsActifs() {
       name: true,
       type: true,
       prices: {
-        where: { active: true },
+        where: { active: true, currency: "cad" },
         orderBy: { amountCents: "asc" },
         select: { id: true, amountCents: true, currency: true, interval: true },
       },
